@@ -142,7 +142,19 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         description="聚焦代码质量与仓库维护者合并标准的工程编码测试（1.1 Main）",
         tier="S",
     ),
-    # S：132 道私有真实仓库工程任务，AA 统一独立复测
+    # S：132 道私有真实仓库工程任务，Cognition 官方直连（与 AA 复测版同题拆权）
+    "frontiercode_2": BenchmarkSpec(
+        id="frontiercode_2",
+        name="FrontierCode 2.0",
+        category="repo",
+        source_family="Cognition",
+        source_url="https://cognition.com/blog/frontier-code-2.0",
+        default_source_type="benchmark_run",
+        description="Cognition 官方直连的 FrontierCode 2.0（132 道私有真实仓库工程任务，与 AA 复测同题拆权）",
+        tier="S",
+        overlap_group="frontiercode_2",
+    ),
+    # S：132 道私有真实仓库工程任务，AA 统一独立复测（与官方版同题拆权）
     "frontiercode_2_aa": BenchmarkSpec(
         id="frontiercode_2_aa",
         name="FrontierCode 2.0 (AA)",
@@ -150,8 +162,9 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         source_family="Artificial Analysis",
         source_url="https://artificialanalysis.ai/evaluations/frontiercode-2-0",
         default_source_type="independent_run",
-        description="Artificial Analysis 独立复测的 Cognition FrontierCode 2.0（132 道私有真实仓库工程任务）",
+        description="Artificial Analysis 独立复测的 Cognition FrontierCode 2.0（132 道私有真实仓库工程任务，与官方版同题拆权）",
         tier="S",
+        overlap_group="frontiercode_2",
     ),
     # A（原 S）：真实生产仓库盲测，但只有 2 个仓库、105 个 bug、仅 TypeScript，作者个人维护
     "bughunt": BenchmarkSpec(
@@ -164,26 +177,26 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         description="生产级 TypeScript 双仓库 105 个预埋缺陷盲测调试（已过滤废止旧记录）",
         tier="A",
     ),
-    # S：长程多文件真实工程任务
+    # S：113 道原创跨语言长程多文件真实工程任务，官网 v1.1 实时直连
     "deepswe": BenchmarkSpec(
         id="deepswe",
-        name="DeepSWE",
+        name="DeepSWE v1.1",
         category="repo",
         source_family="Datacurve",
         source_url="https://deepswe.datacurve.ai/",
         default_source_type="benchmark_run",
-        description="长程受约束多文件软件工程实现与修复交付基准",
+        description="113 道原创跨语言长程多文件软件工程实现与修复基准（v1.1 官方直连，含多次采样误差）",
         tier="S",
     ),
-    # A：真实 IDE 编辑任务，范围限于 Cursor 场景
+    # A：真实 IDE 编辑任务，范围限于 Cursor 场景，官网 4.1 实时直连
     "cursorbench": BenchmarkSpec(
         id="cursorbench",
-        name="CursorBench 4.0",
+        name="CursorBench 4.1",
         category="repo",
         source_family="Cursor",
         source_url="https://cursor.com/cursorbench",
         default_source_type="benchmark_run",
-        description="真实 IDE 多文件编辑、调试与修改基准（4.0 归档版）",
+        description="真实 IDE 多文件编辑、调试与修改基准（4.1 官方直连）",
         tier="A",
     ),
     # S：真实 GitHub Issue，Vals 统一复测；官方已归档，靠新鲜度降权
@@ -321,15 +334,15 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         tier="B",
     ),
     # --- Systems, DevOps & SRE ---
-    # S：真实容器终端排错与运维任务，维护方统一跑（与 4.0 同系拆权）
+    # S：真实容器终端排错与运维任务，聚合 Harbor 官方与 AA 独立复测（与 4.0 同系拆权）
     "terminal_bench_41": BenchmarkSpec(
         id="terminal_bench_41",
-        name="Terminal-Bench 4.1",
+        name="Terminal-Bench 4.1 (TBench / AA)",
         category="systems",
         source_family="Harbor / TBench",
         source_url="https://www.tbench.ai/",
         default_source_type="benchmark_run",
-        description="Terminal-Bench 4.1：通用容器终端操作、环境排错与命令行工程任务（与 4.0 同系拆权）",
+        description="Terminal-Bench 4.1：通用容器终端操作、环境排错与命令行工程任务，聚合 Harbor 官方与 AA 独立复测（与 4.0 同系拆权）",
         tier="S",
         overlap_group="tbench_4x",
     ),
@@ -416,15 +429,37 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         core=False,
     ),
     # --- Database & SQL ---
+    # S：HKU BIRD 官方 Harbor 沙盒实测 263 道多方言核心数据库与 SQL 任务（与 LiveSQLBench 同归 HKU BIRD 来源家族）
+    "bird_dii_sql": BenchmarkSpec(
+        id="bird_dii_sql",
+        name="BIRD DII · Core SQL",
+        category="sql",
+        source_family="HKU BIRD",
+        source_url="https://livesqlbench.ai/data-intelligence-index/",
+        default_source_type="benchmark_run",
+        description="HKU BIRD Data Intelligence Index v1.0 Muscle 核心 SQL 套件（Mini-Dev / LiveSQL / BIRD-Critic / Interact，263 道沙盒化数据库任务）",
+        tier="S",
+    ),
+    # A：HKU BIRD DII 42 道慢查询改写加速基准（按真实加速比评分，题量偏小故定 A 档）
+    "bird_dii_effisql": BenchmarkSpec(
+        id="bird_dii_effisql",
+        name="BIRD DII · Effi-SQL",
+        category="sql",
+        source_family="HKU BIRD",
+        source_url="https://livesqlbench.ai/data-intelligence-index/",
+        default_source_type="benchmark_run",
+        description="HKU BIRD DII v1.0 Muscle Effi-SQL（42 道真实数据库慢查询等价改写与执行加速比评测）",
+        tier="A",
+    ),
     # S：600 道抗污染企业级 SQL，维护方核验
     "livesqlbench": BenchmarkSpec(
         id="livesqlbench",
         name="LiveSQLBench-Base-Full v1",
         category="sql",
-        source_family="HKU BIRD / LiveSQLBench",
+        source_family="HKU BIRD",
         source_url="https://livesqlbench.ai/",
         default_source_type="benchmark_run",
-        description="Base-Full v1：600 道融合外部知识的抗污染企业级复杂 SQL 任务（按官方/自报徽标区分来源）",
+        description="Base-Full v1：600 道融合外部知识的抗污染企业级复杂 SQL 任务（按官方/自报徽标区分来源，已剔除定制 Agent）",
         tier="S",
     ),
     # A：SQL 理解与执行计划分析
@@ -581,7 +616,19 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         core=False,
     ),
     # --- Backend Security ---
-    # S：120 道六语言 OWASP Top 10 真实仓库审计与补丁修复，确定性 pass@1，AA 独立实测
+    # S：250 道真实代码库安全审计与补丁修复，Collinear AI 官方 v2 实测（与 AA 120 题版同题族拆权）
+    "cwe_bench_v2": BenchmarkSpec(
+        id="cwe_bench_v2",
+        name="CWE-bench v2 (Collinear)",
+        category="security",
+        source_family="Collinear AI",
+        source_url="https://cwe-bench.com/",
+        default_source_type="benchmark_run",
+        description="Collinear AI 官方执行的 250 道真实代码库安全审计与确定性漏洞补丁基准（v2 pass@1，与 AA 版同题族拆权）",
+        tier="S",
+        overlap_group="cwe_bench",
+    ),
+    # S：120 道六语言 OWASP Top 10 真实仓库审计与补丁修复，确定性 pass@1，AA 独立实测（与官方 v2 同题族拆权）
     "cwe_bench_aa": BenchmarkSpec(
         id="cwe_bench_aa",
         name="CWE-Bench-AA",
@@ -589,7 +636,19 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         source_family="Artificial Analysis",
         source_url="https://artificialanalysis.ai/evaluations/cwe-bench-aa",
         default_source_type="independent_run",
-        description="Artificial Analysis 独立执行的 120 道六语言 OWASP Top 10 真实仓库安全审计与漏洞补丁基准（pass@1）",
+        description="Artificial Analysis 独立执行的 120 道六语言 OWASP Top 10 真实仓库安全审计与漏洞补丁基准（pass@1，与官方 v2 同题族拆权，剔除拒答率 >50% 观测）",
+        tier="S",
+        overlap_group="cwe_bench",
+    ),
+    # S：AA 独立执行的 Berkeley RDI CyberGym 端到端内存安全漏洞审计与修复
+    "cybergym_e2e_aa": BenchmarkSpec(
+        id="cybergym_e2e_aa",
+        name="CyberGym-E2E (AA)",
+        category="security",
+        source_family="Artificial Analysis",
+        source_url="https://artificialanalysis.ai/evaluations/cybergym-e2e-aa",
+        default_source_type="independent_run",
+        description="Artificial Analysis 独立执行的 Berkeley RDI CyberGym-E2E 真实内存安全漏洞发现与修复基准（剔除安全策略拒答率 >50% 的观测）",
         tier="S",
     ),
     # A：Vercel 真实 Web 应用安全静态审计（中位 F2），含裁判打分故定 A 档

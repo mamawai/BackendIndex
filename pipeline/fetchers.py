@@ -459,6 +459,9 @@ def fetch_tbench(norm: ModelNormalizer, refresh: bool = False) -> list[Observati
                     rate,
                     cols[3],
                     harness=agent,
+                    source_family="Harbor / TBench",
+                    source_type="benchmark_run",
+                    source_url="https://www.tbench.ai/",
                     cost_usd=cost,
                     cost_unit="per_run",
                     tokens=tokens,
@@ -668,7 +671,7 @@ def fetch_livesqlbench(norm: ModelNormalizer, refresh: bool = False) -> list[Obs
             obs_family: str | None = infer_organization(model_raw, submitter_org)
         elif "verified by the bird team" in badge_titles:
             stype = "benchmark_run"
-            obs_family = "HKU BIRD / LiveSQLBench"
+            obs_family = "HKU BIRD"
         else:
             stype = "third_party"
             obs_family = submitter_org or "LiveSQLBench Submitters"
@@ -687,7 +690,11 @@ def fetch_livesqlbench(norm: ModelNormalizer, refresh: bool = False) -> list[Obs
             cost_usd=cost,
             cost_unit="per_task",
         )
-        if infer_organization(obs.display_name) == "Other" or obs.harness not in _STANDARD_SQL_HARNESSES:
+        if (
+            infer_organization(obs.display_name) == "Other"
+            or obs.harness not in _STANDARD_SQL_HARNESSES
+            or re.search(r"\bagents?\b", obs.display_name, flags=re.I)
+        ):
             obs.is_agent_product = True
         obs_list.append(obs)
     return obs_list
@@ -1345,6 +1352,63 @@ def fetch_tinybird_sql(norm: ModelNormalizer, refresh: bool = False) -> list[Obs
     return [pair[1] for pair in best_by_key.values()]
 
 
+AA_EVAL_PAGES: dict[str, str] = {
+    "itbench_aa": "https://artificialanalysis.ai/evaluations/itbench-aa",
+    "cwe_bench_aa": "https://artificialanalysis.ai/evaluations/cwe-bench-aa",
+    "deepsecbench_aa": "https://artificialanalysis.ai/evaluations/deepsecbench-aa",
+    "frontiercode_2_aa": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+    "terminal_bench_40_aa": "https://artificialanalysis.ai/evaluations/terminalbench-4-0",
+    "terminal_bench_41_aa": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+    "cybergym_e2e_aa": "https://artificialanalysis.ai/evaluations/cybergym-e2e-aa",
+}
+
+
+def _parse_aa_objects(html: str) -> list[dict[str, Any]]:
+    """Extract all SSR model JSON objects from an Artificial Analysis evaluation page."""
+    unesc = html.replace('\\"', '"').replace("\\\\", "\\")
+    dec = json.JSONDecoder()
+    objs: list[dict[str, Any]] = []
+    for m in re.finditer(r'\{"id":"[0-9a-f-]{36}","slug":"', unesc):
+        try:
+            obj, _ = dec.raw_decode(unesc, m.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            objs.append(obj)
+    return objs
+
+
+def load_aa_model_pool(
+    refresh: bool = False,
+) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Fetch all AA evaluation pages and merge per-model JSON objects by UUID.
+
+    Each AA evaluation page only SSR-renders ~27-29 default-selected models, yet each
+    model object carries all of its AA benchmark scores. Merging across pages prevents
+    older models (e.g. GLM-5.3) from dropping out when new releases enter top-N charts.
+    """
+    merged: dict[str, dict[str, Any]] = {}
+    page_errors: dict[str, str] = {}
+    for page_key, url in AA_EVAL_PAGES.items():
+        try:
+            html = cached_text(url, refresh=refresh)
+        except Exception as exc:  # noqa: BLE001
+            page_errors[page_key] = str(exc)
+            continue
+        for obj in _parse_aa_objects(html):
+            oid = obj.get("id")
+            if not isinstance(oid, str):
+                continue
+            if oid not in merged:
+                merged[oid] = dict(obj)
+            else:
+                target = merged[oid]
+                for k, v in obj.items():
+                    if v is not None and target.get(k) is None:
+                        target[k] = v
+    return list(merged.values()), page_errors
+
+
 def _fetch_aa_evaluation(
     norm: ModelNormalizer,
     benchmark_id: str,
@@ -1352,25 +1416,30 @@ def _fetch_aa_evaluation(
     score_key: str,
     *,
     refresh: bool = False,
+    pool: list[dict[str, Any]] | None = None,
     harness: str | None = None,
     refusal_key: str | None = None,
+    max_refusal_rate: float | None = 0.50,
     extra_keys: dict[str, str] | None = None,
 ) -> list[Observation]:
-    """Generic SSR JSON parser for Artificial Analysis independent evaluation pages."""
-    html = cached_text(url, refresh=refresh)
-    unesc = html.replace('\\"', '"').replace("\\\\", "\\")
+    """Extract an Artificial Analysis independent evaluation from a merged pool or single SSR page.
 
-    dec = json.JSONDecoder()
+    When refusal_key is provided and a model refuses more than max_refusal_rate (default 50%)
+    of security tasks, exclude that run so safety refusal policy does not masquerade as
+    zero engineering capability (analogous to Tinybird's <50% completion filter).
+    """
+    objs = pool if pool is not None else _parse_aa_objects(cached_text(url, refresh=refresh))
     best_by_key: dict[tuple[str, str | None], Observation] = {}
-    for m in re.finditer(r'\{"id":"[0-9a-f-]{36}","slug":"', unesc):
-        try:
-            obj, _ = dec.raw_decode(unesc, m.start())
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(obj, dict):
-            continue
+    for obj in objs:
         raw_val = obj.get(score_key)
         if not isinstance(raw_val, (int, float)):
+            continue
+        refusal_val = obj.get(refusal_key) if refusal_key else None
+        if (
+            max_refusal_rate is not None
+            and isinstance(refusal_val, (int, float))
+            and float(refusal_val) > max_refusal_rate
+        ):
             continue
 
         raw_name = (obj.get("shortName") or obj.get("name") or obj.get("slug") or "").strip()
@@ -1391,8 +1460,8 @@ def _fetch_aa_evaluation(
         rel_date = normalize_iso_date(obj.get("releaseDate") if isinstance(obj.get("releaseDate"), str) else None)
         if rel_date:
             extra["model_release_date"] = rel_date
-        if refusal_key and isinstance(obj.get(refusal_key), (int, float)):
-            extra["refusal_rate"] = round(float(obj[refusal_key]), 4)
+        if isinstance(refusal_val, (int, float)):
+            extra["refusal_rate"] = round(float(refusal_val), 4)
         if extra_keys:
             for src_k, dst_k in extra_keys.items():
                 if isinstance(obj.get(src_k), (int, float)):
@@ -1419,63 +1488,108 @@ def _fetch_aa_evaluation(
     return list(best_by_key.values())
 
 
-def fetch_itbench_aa(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+def fetch_itbench_aa(
+    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
+) -> list[Observation]:
     """Fetch Artificial Analysis ITBench-AA (59 Kubernetes SRE root-cause localization snapshots)."""
     return _fetch_aa_evaluation(
         norm,
         "itbench_aa",
-        "https://artificialanalysis.ai/evaluations/itbench-aa",
+        AA_EVAL_PAGES["itbench_aa"],
         "itbenchSre",
         refresh=refresh,
+        pool=pool,
         extra_keys={"itbenchAvgTurnsPerTask": "avg_turns"},
     )
 
 
-def fetch_cwe_bench_aa(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+def fetch_cwe_bench_aa(
+    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
+) -> list[Observation]:
     """Fetch Artificial Analysis CWE-Bench-AA (120 OWASP Top 10 multi-language repo audit & patch tasks)."""
     return _fetch_aa_evaluation(
         norm,
         "cwe_bench_aa",
-        "https://artificialanalysis.ai/evaluations/cwe-bench-aa",
+        AA_EVAL_PAGES["cwe_bench_aa"],
         "cweBench",
         refresh=refresh,
+        pool=pool,
         harness="Stirrup",
         refusal_key="cweBenchRefusalRate",
     )
 
 
-def fetch_deepsecbench_aa(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+def fetch_deepsecbench_aa(
+    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
+) -> list[Observation]:
     """Fetch Artificial Analysis DeepsecBench-AA (Vercel real web-app security static audit, median F2)."""
     return _fetch_aa_evaluation(
         norm,
         "deepsecbench_aa",
-        "https://artificialanalysis.ai/evaluations/deepsecbench-aa",
+        AA_EVAL_PAGES["deepsecbench_aa"],
         "deepsecBench",
         refresh=refresh,
+        pool=pool,
         harness="Stirrup",
         refusal_key="deepsecBenchRefusalRate",
     )
 
 
-def fetch_frontiercode_2_aa(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+def fetch_frontiercode_2_aa(
+    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
+) -> list[Observation]:
     """Fetch Artificial Analysis independent run of Cognition FrontierCode 2.0 (132 private repo tasks)."""
     return _fetch_aa_evaluation(
         norm,
         "frontiercode_2_aa",
-        "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+        AA_EVAL_PAGES["frontiercode_2_aa"],
         "frontierCode20",
         refresh=refresh,
+        pool=pool,
     )
 
 
-def fetch_terminal_bench_40_aa(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+def fetch_terminal_bench_40_aa(
+    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
+) -> list[Observation]:
     """Fetch Artificial Analysis independent run of Terminal-Bench 4.0 (66 container terminal tasks)."""
     return _fetch_aa_evaluation(
         norm,
         "terminal_bench_40",
-        "https://artificialanalysis.ai/evaluations/terminalbench-4-0",
+        AA_EVAL_PAGES["terminal_bench_40_aa"],
         "terminalBench40",
         refresh=refresh,
+        pool=pool,
+    )
+
+
+def fetch_terminal_bench_41_aa(
+    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
+) -> list[Observation]:
+    """Fetch Artificial Analysis independent run of Terminal-Bench 4.1 (66 container terminal tasks)."""
+    return _fetch_aa_evaluation(
+        norm,
+        "terminal_bench_41",
+        AA_EVAL_PAGES["terminal_bench_41_aa"],
+        "terminalBench41",
+        refresh=refresh,
+        pool=pool,
+    )
+
+
+def fetch_cybergym_e2e_aa(
+    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
+) -> list[Observation]:
+    """Fetch Artificial Analysis independent run of Berkeley RDI CyberGym-E2E defensive vulnerability fixing."""
+    return _fetch_aa_evaluation(
+        norm,
+        "cybergym_e2e_aa",
+        AA_EVAL_PAGES["cybergym_e2e_aa"],
+        "cybergymE2e",
+        refresh=refresh,
+        pool=pool,
+        harness="Stirrup",
+        refusal_key="cybergymE2eRefusalRate",
     )
 
 
@@ -1642,3 +1756,313 @@ def fetch_inferencebench(norm: ModelNormalizer, refresh: bool = False) -> list[O
             best_by_key[key] = (prio, obs)
 
     return [pair[1] for pair in best_by_key.values()]
+
+
+def fetch_frontiercode_2(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+    """Fetch official Cognition FrontierCode 2.0 (132 private repo tasks) JSON directly."""
+    data_url = "https://cognition.com/data/frontier-code-2.0/data.json"
+    page_url = "https://cognition.com/blog/frontier-code-2.0"
+    raw = json.loads(cached_text(data_url, refresh=refresh))
+    harness_map = raw.get("harness") or {}
+    model_data = raw.get("data") or {}
+
+    obs_list: list[Observation] = []
+    for raw_model in raw.get("models", []):
+        eff_map = model_data.get(raw_model)
+        if not isinstance(eff_map, dict):
+            continue
+        harness = harness_map.get(raw_model)
+        for eff_key, subset_map in eff_map.items():
+            main = subset_map.get("main") if isinstance(subset_map, dict) else None
+            if not isinstance(main, dict):
+                continue
+            score = main.get("new_score")
+            if not isinstance(score, (int, float)):
+                continue
+            rate = max(0.0, min(1.0, float(score)))
+            effort = None if str(eff_key).strip().lower() in ("", "na", "n/a", "none") else str(eff_key).strip()
+            cost = float(main["cost"]) if isinstance(main.get("cost"), (int, float)) else None
+            tokens = float(main["tokens"]) if isinstance(main.get("tokens"), (int, float)) else None
+            extra: dict[str, Any] = {}
+            if isinstance(main.get("correct"), (int, float)):
+                extra["correct_rate"] = round(float(main["correct"]), 4)
+            obs_list.append(
+                make_obs(
+                    norm,
+                    "frontiercode_2",
+                    raw_model,
+                    rate,
+                    f"{rate * 100:.1f}%",
+                    harness=harness,
+                    effort=effort,
+                    source_family="Cognition",
+                    source_type="benchmark_run",
+                    source_url=page_url,
+                    cost_usd=cost,
+                    cost_unit="per_task",
+                    tokens=tokens,
+                    extra=extra,
+                )
+            )
+    return obs_list
+
+
+_CURSORBENCH_EFFORT_RE = re.compile(r"\s+(Extra High|High|Medium|Low|Max|Minimal)$", re.IGNORECASE)
+
+
+def fetch_cursorbench(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+    """Fetch official CursorBench 4.1 SSR leaderboard table directly from cursor.com/cursorbench."""
+    url = "https://cursor.com/cursorbench"
+    html = cached_text(url, refresh=refresh)
+    soup = BeautifulSoup(html, "html.parser")
+    tbl = soup.find("table")
+    if not tbl:
+        return []
+
+    obs_list: list[Observation] = []
+    for tr in tbl.find_all("tr")[1:]:
+        cols = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
+        if len(cols) < 3:
+            continue
+        raw_model = cols[1].strip()
+        rate, _ = parse_pct(cols[2])
+        if not raw_model or rate is None:
+            continue
+
+        effort: str | None = None
+        eff_m = _CURSORBENCH_EFFORT_RE.search(raw_model)
+        if eff_m:
+            effort = eff_m.group(1)
+            base_model = raw_model[: eff_m.start()].strip()
+        else:
+            base_model = raw_model
+
+        cost = parse_cost(cols[3]) if len(cols) > 3 else None
+        tokens = parse_tokens(cols[4]) if len(cols) > 4 else None
+        obs_list.append(
+            make_obs(
+                norm,
+                "cursorbench",
+                base_model,
+                rate,
+                f"{rate * 100:.1f}%",
+                effort=effort,
+                source_family="Cursor",
+                source_type="benchmark_run",
+                source_url=url,
+                cost_usd=cost,
+                cost_unit="per_task",
+                tokens=tokens,
+            )
+        )
+    return obs_list
+
+
+def fetch_deepswe(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+    """Fetch official DeepSWE v1.1 live leaderboard JSON directly from deepswe.datacurve.ai."""
+    data_url = "https://deepswe.datacurve.ai/artifacts/v1.1/leaderboard-live.json"
+    page_url = "https://deepswe.datacurve.ai/"
+    raw = json.loads(cached_text(data_url, refresh=refresh))
+
+    obs_list: list[Observation] = []
+    for r in raw.get("rows", []):
+        if not isinstance(r, dict):
+            continue
+        raw_model = (r.get("model") or "").strip()
+        pass1 = r.get("pass_at_1") if r.get("pass_at_1") is not None else r.get("pass_rate")
+        if not raw_model or not isinstance(pass1, (int, float)):
+            continue
+
+        rate = max(0.0, min(1.0, float(pass1)))
+        ci_half = float(r["ci_half"]) if isinstance(r.get("ci_half"), (int, float)) and r["ci_half"] > 0 else None
+        cost = round(float(r["mean_cost_usd"]), 4) if isinstance(r.get("mean_cost_usd"), (int, float)) else None
+        dur = round(float(r["mean_duration_seconds"]), 1) if isinstance(r.get("mean_duration_seconds"), (int, float)) else None
+        in_tok = r.get("mean_input_tokens")
+        out_tok = r.get("mean_output_tokens")
+        tokens = (
+            round(float(in_tok or 0.0) + float(out_tok or 0.0), 1)
+            if isinstance(in_tok, (int, float)) or isinstance(out_tok, (int, float))
+            else None
+        )
+        display = f"{rate * 100:.1f}% ± {ci_half * 100:.1f}%" if ci_half is not None else f"{rate * 100:.1f}%"
+        obs_list.append(
+            make_obs(
+                norm,
+                "deepswe",
+                raw_model,
+                rate,
+                display,
+                org_hint=r.get("provider"),
+                harness=r.get("harness"),
+                effort=r.get("reasoning_effort"),
+                source_family="Datacurve",
+                source_type="benchmark_run",
+                source_url=page_url,
+                cost_usd=cost,
+                cost_unit="per_task",
+                tokens=tokens,
+                duration_sec=dur,
+                margin=round(ci_half, 4) if ci_half is not None else None,
+            )
+        )
+    return obs_list
+
+
+_DII_V1_FALLBACK_MODELS: dict[str, tuple[str, str]] = {
+    "m_gpt6_astra": ("GPT-6 Astra (max)", "OpenAI"),
+    "m_opus55": ("Claude Opus 5.5 (max)", "Anthropic"),
+    "m_gpt61_sol_high": ("GPT-6.1 Sol (high)", "OpenAI"),
+    "m_gpt56_sol_xhigh": ("GPT-5.6 Sol (xhigh)", "OpenAI"),
+    "m_gpt56_sol_high": ("GPT-5.6 Sol (high)", "OpenAI"),
+    "m_gpt56_sol_medium": ("GPT-5.6 Sol (medium)", "OpenAI"),
+    "m_gpt56_sol_low": ("GPT-5.6 Sol (low)", "OpenAI"),
+    "m_gpt56_luna_high": ("GPT-5.6 Luna (high)", "OpenAI"),
+    "m_deepseek_max": ("DeepSeek V4.1 Flash (max)", "DeepSeek"),
+    "m_glm53_max": ("GLM-5.3 (max)", "Z.ai"),
+    "m_glmflash_max": ("GLM-5.3 Flash (max)", "Z.ai"),
+    "m_qwen_max": ("Qwen 3.8 Max (max)", "Alibaba"),
+}
+
+
+def fetch_bird_dii_muscle(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+    """Fetch HKU BIRD Data Intelligence Index v1.0 Muscle (Core SQL & Effi-SQL) from livesqlbench.ai."""
+    base = "https://livesqlbench.ai/data-intelligence-index"
+    dash_url = f"{base}/dashboard"
+    dash_html = cached_text(dash_url, refresh=refresh)
+
+    data_m = re.search(r'src=["\'](js/v1-muscle-data\.js[^"\']*)["\']', dash_html)
+    app_m = re.search(r'src=["\'](js/app\.js[^"\']*)["\']', dash_html)
+    data_url = f"{base}/{data_m.group(1)}" if data_m else f"{base}/js/v1-muscle-data.js"
+    app_url = f"{base}/{app_m.group(1)}" if app_m else f"{base}/js/app.js"
+
+    # Dynamically parse V1_MODELS from app.js so newly added frontier models are picked up automatically
+    model_labels = dict(_DII_V1_FALLBACK_MODELS)
+    try:
+        app_js = cached_text(app_url, refresh=refresh)
+        v1_m = re.search(r"const\s+V1_MODELS\s*=\s*\[(.*?)\];", app_js, re.S)
+        if v1_m:
+            for obj_txt in re.findall(r"\{[^{}]+\}", v1_m.group(1)):
+                id_m = re.search(r"id\s*:\s*['\"]([^'\"]+)['\"]", obj_txt)
+                name_m = re.search(r"name\s*:\s*['\"]([^'\"]+)['\"]", obj_txt)
+                vendor_m = re.search(r"vendor\s*:\s*['\"]([^'\"]+)['\"]", obj_txt)
+                if id_m and name_m:
+                    model_labels[id_m.group(1)] = (name_m.group(1), vendor_m.group(1) if vendor_m else "")
+    except Exception:  # noqa: BLE001
+        pass
+
+    data_js = cached_text(data_url, refresh=refresh)
+    json_m = re.search(r"window\.DII_V1_MUSCLE\s*=\s*(\{.*\})\s*;?", data_js, re.S)
+    if not json_m:
+        return []
+    payload = json.loads(json_m.group(1))
+    gen_date = normalize_iso_date(payload.get("generated"))
+    results = payload.get("results") or {}
+
+    core_sql_keys = ("m_minidev", "m_livesql", "m_critic", "m_interact")
+    all_model_keys = sorted(
+        {mk for sub in results.values() if isinstance(sub, dict) for mk in sub.keys()}
+    )
+
+    obs_list: list[Observation] = []
+    for mk in all_model_keys:
+        raw_name, vendor = model_labels.get(mk, (mk, ""))
+        # 1. Core SQL composite across the 4 official SQL query/ops/debug/interaction suites (263 tasks)
+        sub_scores: list[float] = []
+        sub_costs: list[float] = []
+        sub_breakdown: dict[str, float] = {}
+        for sk in core_sql_keys:
+            entry = (results.get(sk) or {}).get(mk)
+            if isinstance(entry, dict) and isinstance(entry.get("score"), (int, float)):
+                sc = float(entry["score"])
+                sub_scores.append(sc)
+                sub_breakdown[sk] = round(sc, 2)
+                if isinstance(entry.get("cost"), (int, float)):
+                    sub_costs.append(float(entry["cost"]))
+        if len(sub_scores) == len(core_sql_keys):
+            avg_pct = sum(sub_scores) / len(sub_scores)
+            avg_cost = round(sum(sub_costs) / len(sub_costs), 4) if sub_costs else None
+            obs_list.append(
+                make_obs(
+                    norm,
+                    "bird_dii_sql",
+                    raw_name,
+                    avg_pct / 100.0,
+                    f"{avg_pct:.1f}%",
+                    org_hint=vendor or None,
+                    harness="Harbor (DII)",
+                    source_family="HKU BIRD",
+                    source_type="benchmark_run",
+                    source_url=dash_url,
+                    date=gen_date,
+                    cost_usd=avg_cost,
+                    cost_unit="per_task",
+                    extra={"sub_scores": sub_breakdown},
+                )
+            )
+
+        # 2. Effi-SQL query optimization track (42 tasks)
+        effi = (results.get("m_effisql") or {}).get(mk)
+        if isinstance(effi, dict) and isinstance(effi.get("score"), (int, float)):
+            sc = float(effi["score"])
+            cost = round(float(effi["cost"]), 4) if isinstance(effi.get("cost"), (int, float)) else None
+            obs_list.append(
+                make_obs(
+                    norm,
+                    "bird_dii_effisql",
+                    raw_name,
+                    sc / 100.0,
+                    f"{sc:.1f}%",
+                    org_hint=vendor or None,
+                    harness="Harbor (DII)",
+                    source_family="HKU BIRD",
+                    source_type="benchmark_run",
+                    source_url=dash_url,
+                    date=gen_date,
+                    cost_usd=cost,
+                    cost_unit="per_task",
+                )
+            )
+    return obs_list
+
+
+def fetch_cwe_bench_v2(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
+    """Fetch Collinear AI official CWE-bench v2 (250 real-repo audit & patch tasks) SSR table."""
+    url = "https://cwe-bench.com/"
+    html = cached_text(url, refresh=refresh)
+    soup = BeautifulSoup(html, "html.parser")
+    tbl = soup.find("table")
+    if not tbl:
+        return []
+
+    obs_list: list[Observation] = []
+    for tr in tbl.find_all("tr")[1:]:
+        cols = [re.sub(r"\s+", " ", c.get_text(" ", strip=True)).strip() for c in tr.find_all(["th", "td"])]
+        if len(cols) < 4 or not re.match(r"^\d+$", cols[0]):
+            continue
+        raw_model = cols[1]
+        harness = cols[2] or None
+        rate, _ = parse_pct(cols[3])
+        if not raw_model or rate is None:
+            continue
+        pass4, _ = parse_pct(cols[4]) if len(cols) > 4 else (None, None)
+        cost = parse_cost(cols[5]) if len(cols) > 5 else None
+        extra: dict[str, Any] = {}
+        if pass4 is not None:
+            extra["pass_4"] = round(pass4, 4)
+        obs_list.append(
+            make_obs(
+                norm,
+                "cwe_bench_v2",
+                raw_model,
+                rate,
+                f"{rate * 100:.1f}%",
+                harness=harness,
+                source_family="Collinear AI",
+                source_type="benchmark_run",
+                source_url=url,
+                cost_usd=cost,
+                cost_unit="per_task",
+                extra=extra,
+            )
+        )
+    return obs_list

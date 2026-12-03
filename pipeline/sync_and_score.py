@@ -25,13 +25,19 @@ from fetchers import (
     fetch_autobaxbench_hard,
     fetch_benchlm_supplements,
     fetch_bfcl,
+    fetch_bird_dii_muscle,
     fetch_bughunt,
     fetch_compilebench,
+    fetch_cursorbench,
     fetch_cwe_bench_aa,
+    fetch_cwe_bench_v2,
     fetch_cybench,
     fetch_cybergym,
+    fetch_cybergym_e2e_aa,
     fetch_deepsecbench_aa,
+    fetch_deepswe,
     fetch_epoch_archive,
+    fetch_frontiercode_2,
     fetch_frontiercode_2_aa,
     fetch_frontierswe,
     fetch_gso,
@@ -46,8 +52,10 @@ from fetchers import (
     fetch_swe_rebench,
     fetch_tbench,
     fetch_terminal_bench_40_aa,
+    fetch_terminal_bench_41_aa,
     fetch_tinybird_sql,
     fetch_vals,
+    load_aa_model_pool,
 )
 from irt_scorer import MIN_COVERAGE, RELIABILITY_TAU, score_all_models
 from models import ModelMetadata, Observation
@@ -160,58 +168,78 @@ def run_pipeline(refresh: bool = False, offline: bool = False) -> Path:
             source_stats[name] = {"status": "error", "error": str(exc)}
             return []
 
-    print("1/15 Fetching OpenRouter pricing, context & AA reference indices...")
+    print("1/10 Fetching OpenRouter pricing, context & AA reference indices...")
     meta_map, or_obs = fetch_openrouter_and_aa(norm, refresh=refresh)
     all_obs.extend(or_obs)
     source_stats["openrouter_aa"] = {"status": "ok", "observations": len(or_obs), "models_meta": len(meta_map)}
 
-    print("2/15 Fetching authoritative direct tracks (FrontierSWE, GSO, Cybench, CyberGym, BFCL)...")
+    print("2/10 Fetching authoritative direct tracks (FrontierSWE, FrontierCode 2.0, CursorBench 4.1, DeepSWE v1.1, GSO, Cybench, CyberGym, BFCL)...")
     official_frontierswe = ingest("frontierswe_official", lambda: fetch_frontierswe(norm, refresh=refresh))
+    ingest("frontiercode_2_official", lambda: fetch_frontiercode_2(norm, refresh=refresh))
+    official_cursorbench = ingest("cursorbench_official", lambda: fetch_cursorbench(norm, refresh=refresh))
+    official_deepswe = ingest("deepswe_official", lambda: fetch_deepswe(norm, refresh=refresh))
     official_gso = ingest("gso_official", lambda: fetch_gso(norm, refresh=refresh))
     official_cybench = ingest("cybench_official", lambda: fetch_cybench(norm, refresh=refresh))
     ingest("cybergym_official", lambda: fetch_cybergym(norm, refresh=refresh))
     ingest("berkeley_bfcl", lambda: fetch_bfcl(norm, refresh=refresh))
 
-    # Prevent Epoch archive copies from colliding with official FrontierSWE/GSO/Cybench canonical pairs
+    # Prevent Epoch archive copies from colliding with direct official tracks
     official_pairs = {
         (o.canonical_model_id, o.benchmark_id)
-        for o in (*official_frontierswe, *official_gso, *official_cybench)
+        for o in (*official_frontierswe, *official_cursorbench, *official_deepswe, *official_gso, *official_cybench)
     }
 
-    print("3/15 Fetching Epoch AI benchmark_data.zip (gap-filling historical rows cleanly)...")
+    print("3/10 Fetching Epoch AI benchmark_data.zip (gap-filling historical rows cleanly)...")
     ingest("epoch_archive", lambda: fetch_epoch_archive(norm, meta_map, official_pairs=official_pairs, refresh=refresh))
 
-    print("4/15 Fetching Terminal-Bench 4.1 & Bug Hunt Bench...")
+    print("4/10 Fetching Terminal-Bench 4.1 & Bug Hunt Bench...")
     ingest("terminal_bench_41", lambda: fetch_tbench(norm, refresh=refresh))
     ingest("bug_hunt_bench", lambda: fetch_bughunt(norm, refresh=refresh))
 
-    print("5/15 Fetching SWE-rebench & Vals AI benchmarks...")
+    print("5/10 Fetching SWE-rebench & Vals AI benchmarks...")
     ingest("swe_rebench", lambda: fetch_swe_rebench(norm, refresh=refresh))
     ingest("vals_ai", lambda: fetch_vals(norm, refresh=refresh))
 
-    print("6/15 Fetching SCALE SQL, LiveSQLBench & Spider 2.0...")
+    print("6/10 Fetching BIRD DII v1.0 Muscle, SCALE SQL, LiveSQLBench & Spider 2.0...")
+    ingest("bird_dii_muscle", lambda: fetch_bird_dii_muscle(norm, refresh=refresh))
     ingest("scale_sql", lambda: fetch_scale_sql(norm, refresh=refresh))
     ingest("livesqlbench", lambda: fetch_livesqlbench(norm, refresh=refresh))
     ingest("spider2", lambda: fetch_spider2(norm, refresh=refresh))
 
-    print("7/15 Fetching OTelBench, CompileBench, Multi-SWE-bench & Aider Polyglot...")
+    print("7/10 Fetching OTelBench, CompileBench, Multi-SWE-bench & Aider Polyglot...")
     ingest("otelbench", lambda: fetch_otelbench(norm, refresh=refresh))
     ingest("compilebench", lambda: fetch_compilebench(norm, refresh=refresh))
     ingest("multi_swe_bench", lambda: fetch_multiswebench(norm, refresh=refresh))
     ingest("aider_polyglot", lambda: fetch_aider_polyglot(norm, refresh=refresh))
 
-    print("8/15 Fetching Scale SWE-Atlas / SWE-bench Pro / Multilingual / NL2Repo / MCP Atlas...")
+    print("8/10 Fetching Scale SWE-Atlas / SWE-bench Pro / Multilingual / NL2Repo / MCP Atlas...")
     ingest("benchlm_supplements", lambda: fetch_benchlm_supplements(norm, refresh=refresh))
 
-    print("9/15 Fetching AutoBaxBench Hard, Tinybird SQL, AA independent evals & InferenceBench...")
+    print("9/10 Fetching AutoBaxBench Hard, CWE-bench v2, Tinybird SQL & InferenceBench...")
     ingest("autobaxbench_hard", lambda: fetch_autobaxbench_hard(norm, refresh=refresh))
+    ingest("cwe_bench_v2", lambda: fetch_cwe_bench_v2(norm, refresh=refresh))
     ingest("tinybird_sql", lambda: fetch_tinybird_sql(norm, refresh=refresh))
-    ingest("itbench_aa", lambda: fetch_itbench_aa(norm, refresh=refresh))
-    ingest("cwe_bench_aa", lambda: fetch_cwe_bench_aa(norm, refresh=refresh))
-    ingest("deepsecbench_aa", lambda: fetch_deepsecbench_aa(norm, refresh=refresh))
-    ingest("frontiercode_2_aa", lambda: fetch_frontiercode_2_aa(norm, refresh=refresh))
-    ingest("terminal_bench_40_aa", lambda: fetch_terminal_bench_40_aa(norm, refresh=refresh))
     ingest("inferencebench", lambda: fetch_inferencebench(norm, refresh=refresh))
+
+    print("10/10 Fetching Artificial Analysis merged independent evaluation pool (7 pages)...")
+    aa_pool, aa_page_errors = load_aa_model_pool(refresh=refresh)
+
+    def ingest_aa(name: str, fn) -> list[Observation]:
+        added = ingest(name, fn)
+        if name in aa_page_errors:
+            if not added:
+                source_stats[name] = {"status": "error", "error": aa_page_errors[name]}
+            else:
+                source_stats[name]["page_warning"] = aa_page_errors[name]
+        return added
+
+    ingest_aa("itbench_aa", lambda: fetch_itbench_aa(norm, refresh=refresh, pool=aa_pool))
+    ingest_aa("cwe_bench_aa", lambda: fetch_cwe_bench_aa(norm, refresh=refresh, pool=aa_pool))
+    ingest_aa("deepsecbench_aa", lambda: fetch_deepsecbench_aa(norm, refresh=refresh, pool=aa_pool))
+    ingest_aa("frontiercode_2_aa", lambda: fetch_frontiercode_2_aa(norm, refresh=refresh, pool=aa_pool))
+    ingest_aa("terminal_bench_40_aa", lambda: fetch_terminal_bench_40_aa(norm, refresh=refresh, pool=aa_pool))
+    ingest_aa("terminal_bench_41_aa", lambda: fetch_terminal_bench_41_aa(norm, refresh=refresh, pool=aa_pool))
+    ingest_aa("cybergym_e2e_aa", lambda: fetch_cybergym_e2e_aa(norm, refresh=refresh, pool=aa_pool))
 
     generated = datetime.now(timezone.utc)
     print(f"\nTotal raw observations collected: {len(all_obs)}")

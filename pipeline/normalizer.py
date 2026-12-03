@@ -25,7 +25,7 @@ ORG_RULES: list[tuple[tuple[str, ...], str]] = [
     (("mercury", "inception"), "Inception"),
     (("inkling", "thinking"), "Thinking Machines"),
     (("hy", "hunyuan", "tencent"), "Tencent"),
-    (("nova", "amazon"), "Amazon"),
+    (("nova", "ergo", "amazon"), "Amazon"),
     (("copilot", "phi", "mai", "microsoft"), "Microsoft"),
     (("sakana", "fugu"), "Sakana AI"),
     (("laguna", "poolside"), "Poolside"),
@@ -183,8 +183,18 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "muse-wonder-1-0": ("muse-wonder-1-0", "Muse Wonder 1.0", "Meta"),
     "wonder": ("muse-wonder-1-0", "Muse Wonder 1.0", "Meta"),
     "muse-wonder-full": ("muse-wonder-full", "Muse Wonder Full", "Meta"),
+    "muse-wonder-full-1-0": ("muse-wonder-full", "Muse Wonder Full", "Meta"),
     "wonder-full": ("muse-wonder-full", "Muse Wonder Full", "Meta"),
     "muse-ember": ("muse-ember-1-0", "Muse Ember 1.0", "Meta"),
+    "inkling-small-2": ("inkling-2-small", "Inkling 2 Small", "Thinking Machines"),
+    "inkling-2-small": ("inkling-2-small", "Inkling 2 Small", "Thinking Machines"),
+    "swe-1-6": ("swe-1-6", "SWE-1.6", "Cognition"),
+    "swe-1-7": ("swe-1-7", "SWE-1.7", "Cognition"),
+    "swe-2": ("swe-2", "SWE-2", "Cognition"),
+    "swe-2-flash": ("swe-2-flash", "SWE-2 Flash", "Cognition"),
+    "swe-2-1": ("swe-2-1", "SWE-2.1", "Cognition"),
+    "ergo-1-0": ("amazon-ergo", "Amazon Ergo", "Amazon"),
+    "amazon-ergo": ("amazon-ergo", "Amazon Ergo", "Amazon"),
     "gpt-6-sol-daybreak-blue": ("gpt-6-sol-daybreak-blue", "GPT-6 Sol (Daybreak Blue)", "OpenAI"),
     "gpt-6-sol-daybreak-blue-max": ("gpt-6-sol-daybreak-blue", "GPT-6 Sol (Daybreak Blue)", "OpenAI"),
     "daybreak-blue": ("gpt-6-sol-daybreak-blue", "GPT-6 Sol (Daybreak Blue)", "OpenAI"),
@@ -229,9 +239,9 @@ HARNESS_KEYWORDS = (
 
 # Separate precision suffixes from reasoning effort so quantization checkpoints fold cleanly without overwriting effort
 QUANT_PATTERN = re.compile(
-    r"(?:\s*\(\s*(?:fp8|nvfp4|fp4|bf16|fp16|int8|int4)\s*\)"
-    r"|\s*\[\s*(?:fp8|nvfp4|fp4|bf16|fp16)\s*\]"
-    r"|[-\s]+(?:fp8|nvfp4|fp4|bf16|fp16|int8|int4))$",
+    r"(?:\s*\(\s*(?:fp8|nvfp4|fp4|bf16|fp16|int8|int4|[48]-?bit)\s*\)"
+    r"|\s*\[\s*(?:fp8|nvfp4|fp4|bf16|fp16|[48]-?bit)\s*\]"
+    r"|[-\s]+(?:fp8|nvfp4|fp4|bf16|fp16|int8|int4|[48]-?bit))$",
     re.IGNORECASE,
 )
 
@@ -261,9 +271,13 @@ HARNESS_CANON: dict[str, str] = {
     "codex": "Codex",
     "mini swe agent": "Mini-SWE-agent",
     "antigravity cli": "Antigravity CLI",
+    "antigravity": "Antigravity",
     "openhands": "OpenHands",
     "opencode": "OpenCode",
     "devin cli": "Devin CLI",
+    "grok build": "Grok Build",
+    "mistral vibe": "Mistral Vibe",
+    "muse code": "Muse Code",
 }
 
 # 推理档位统一写法

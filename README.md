@@ -1,8 +1,8 @@
 # Backend.Index — 独立后端工程代码大模型排行榜
 
-**Backend.Index** 是一个面向真实软件工程与后端开发场景的独立大模型评测索引与证据溯源平台。项目通过 Python 数据管道聚合全球 **27** 个公开上游数据源、**50** 项后端与系统工程基准测试（其中 45 项参与 2PL IRT 校准、5 项为外部/协议/原始倍数对照参考，涵盖仓库级研发、系统重建与演进、运维构建与 SRE、Text-to-SQL、性能与算法及后端安全），按维度分别校准后通过统计信度连续加权汇总成综合分，并给出不确定度区间与可追溯的 Evidence Ledger。
+**Backend.Index** 是一个面向真实软件工程与后端开发场景的独立大模型评测索引与证据溯源平台。项目通过 Python 数据管道聚合全球 **34** 个公开上游数据源、**55** 项后端与系统工程基准测试（其中 50 项参与 2PL IRT 校准、5 项为外部/协议/原始倍数对照参考，涵盖仓库级研发、系统重建与演进、运维构建与 SRE、Text-to-SQL、性能与算法及后端安全），按维度分别校准后通过统计信度连续加权汇总成综合分，并给出不确定度区间与可追溯的 Evidence Ledger。
 
-> 当前数据快照（`BackendIndex-2PL-IRT-v3`，生成时间 `2026-11-26T02:47:24Z`）：共 **135** 个模型同榜排名，其中 **77** 个数据完整、**58** 个标为"数据不全"（名次仅供参考）；**50** 项追踪基准中有 **21** 项计分基准因超过 30 天没有新动静被降权；共 **2,608** 条原始评测观测记录。
+> 当前数据快照（`BackendIndex-2PL-IRT-v3`，生成时间 `2026-12-03T14:55:22Z`）：共 **141** 个模型同榜排名，其中 **81** 个数据完整、**60** 个标为"数据不全"（名次仅供参考）；**55** 项追踪基准中有 **21** 项计分基准因超过 30 天没有新动静被降权；共 **2,950** 条原始评测观测记录。
 
 ---
 
@@ -26,12 +26,12 @@
 
 | 维度 ID | 中文名称 | English | 默认权重 | 评测侧重点 |
 | :--- | :--- | :--- | :---: | :--- |
-| `repo` | 仓库研发 | Repo Engineering | **25%** | 已有代码库理解（SWE-Atlas QnA）、缺陷定位修复、单测补全（Test Writing）与多文件补丁交付（SWE-rebench、FrontierSWE Implementation、FrontierCode 1.1 / 2.0、Bug Hunt Bench 等） |
-| `systems` | 运维构建与 SRE | Systems, DevOps & SRE | **20%** | 容器终端排错、K8s 生产 SRE 根因定位、复杂构建工具链与 OpenTelemetry 可观测性（Terminal-Bench 4.1 / 4.0、ITBench-AA、CompileBench、OTelBench；MCP Atlas / BFCL v4 协议参考对照） |
+| `repo` | 仓库研发 | Repo Engineering | **25%** | 已有代码库理解（SWE-Atlas QnA）、缺陷定位修复、单测补全（Test Writing）与多文件补丁交付（SWE-rebench、FrontierSWE Implementation、FrontierCode 1.1 / 2.0 官方直连 + AA、CursorBench 4.1、DeepSWE v1.1、Bug Hunt Bench 等） |
+| `systems` | 运维构建与 SRE | Systems, DevOps & SRE | **20%** | 容器终端排错、K8s 生产 SRE 根因定位、复杂构建工具链与 OpenTelemetry 可观测性（Terminal-Bench 4.1 Harbor+AA / 4.0、ITBench-AA、CompileBench、OTelBench；MCP Atlas / BFCL v4 协议参考对照） |
 | `architecture` | 系统重建与演进 | Architecture & Evolution | **15%** | 跨文件架构重构（Refactoring）、跨语言迁移（Code Migration）与无源码系统重建（ProgramBench、MirrorCode、NL2Repo） |
-| `sql` | 数据库 SQL | Database & SQL | **15%** | 企业宽表 Text-to-SQL、ClickHouse 分析查询正确性、SQL 优化与 DBT 建模（Spider 2.0、LiveSQLBench、SCALE SQL、Tinybird LLM SQL 等） |
+| `sql` | 数据库 SQL | Database & SQL | **15%** | 企业宽表 Text-to-SQL、沙盒综合数据库工程、ClickHouse 分析查询正确性、SQL 优化与 DBT 建模（BIRD DII v1.0 Muscle Core SQL / Effi-SQL、LiveSQLBench、Spider 2.0、SCALE SQL、Tinybird LLM SQL 等） |
 | `performance` | 性能与算法 | Performance & Algorithms | **15%** | 真实仓库软件运行时性能优化、LLM 推理服务内核优化与竞赛级算法求解（GSO Opt@1、InferenceBench 对数加速比校准、FrontierSWE Performance、Vals IOI v2；AlgoTune 原始倍数对照） |
-| `security` | 后端安全 | Backend Security | **10%** | OWASP 真实仓库审计补丁、Web 静态安全审计、二进制逆向、漏洞 PoC 复现修复与无引导 CTF（CWE-Bench-AA、DeepsecBench-AA、Vals SRE Bench 逆向、Vals Cyber、CyberGym Level-1、Cybench、ExploitBench、AutoBaxBench Hard 等） |
+| `security` | 后端安全 | Backend Security | **10%** | OWASP 真实仓库审计补丁、端到端内存安全审计修复、Web 静态安全审计、二进制逆向、漏洞 PoC 复现与无引导 CTF（CWE-bench v2 官方直连 + CWE-Bench-AA、CyberGym-E2E-AA、DeepsecBench-AA、Vals SRE Bench 逆向、Vals Cyber、CyberGym Level-1、Cybench、ExploitBench、AutoBaxBench Hard 等） |
 
 ---
 
@@ -44,10 +44,10 @@
    - 各维度再用全部共同模型按两边后验方差的反方差加权对齐到 `repo` 刻度（并用全方差公式补偿单基准模型的后验收缩，不设人为截断上限），映射为 `0–100` 分；和仓库研发共同模型不足 4 个的维度不计分。
 2. **观测权重 = 档位 × 来源 × 新鲜度 × 抽样方差衰减**（[config.py](pipeline/config.py) / [irt_scorer.py](pipeline/irt_scorer.py)）
    - **档位**只看题目本身：`S ×1.4`（核心真实工程基准）/ `A ×1.1`（题量小、范围窄或半合成）/ `B ×0.7`（练习、竞赛等辅助参考），每项基准的定档理由写在注册表注释里。
-   - **来源与卫生清洗**：维护方实测 / 独立复测 `×1.0`，厂商自报 / 第三方转引 `×0.72`；开放提交 SQL 榜上的定制多智能体刷榜系统（如 QUVI、AntQL、Tianqiong、Prism Swarm 等）及异常中断运行（Tinybird 完成率 < 50%）直接隔离剔除，仅收录基座模型与标准通用脚手架。
+   - **来源与卫生清洗**：维护方实测 / 独立复测 `×1.0`，厂商自报 / 第三方转引 `×0.72`；开放提交 SQL 榜上的定制多智能体刷榜系统（如 QUVI、AntQL、Tianqiong、Prism Swarm 及社区定制 Agent 提交）、异常中断运行（Tinybird 完成率 `< 50%`）以及安全策略主导的拒答失真观测（AA 安全基准拒答率 `> 50%`）直接隔离剔除，仅收录有效基座模型与标准通用脚手架。
    - **小样本标准误衰减**：附带抽样标准误 `stderr` 的观测（如仅约 9 题、标准误达 ±10% 的 MirrorCode）按异方差测量误差公式自动衰减有效精度权重，防止小样本噪声倒挂大题量核心基准。
    - **新鲜度**由数据自动判定：取该基准"最近评测日期"和"榜上最新模型的发布日期"里较新的一个，30 天内 `×1.0`，之后线性降到第 90 天的 `×0.55`；官方已标归档（如 Vals 的 SWE-bench Verified、Terminal-Bench 1.0）直接 `×0.55`。
-   - 共用同一题集或同系迭代的子榜（如 Spider 2.0 Snow/Lite、Terminal-Bench 4.0/4.1）拆分权重；同一维度有 3 个及以上来源时，单一评测来源占比封顶 40%–45%。
+   - 共用同一题集或同系迭代的子榜（如 Spider 2.0 Snow/Lite、Terminal-Bench 4.0/4.1、FrontierCode 2.0 官方/AA、CWE-bench v2/AA）拆分权重；同一维度有 3 个及以上来源时，单一评测来源占比封顶 40%–45%。
    - 同一模型同一基准有多次成绩时，取实测来源里的最高分，即**各基准的最佳配置成绩**（推理档位、脚手架不同的成绩不分开计分，台账里逐条保留）。
 3. **综合分信度连续融合、缺测修正与邻近保护**
    - 单维度榜单完全保留该维度自身的 IRT 分数，缺的维度本身**绝不编分数**（页面仍标"缺测"）。
@@ -78,7 +78,7 @@ BackendIndex/
 │   ├── CompareView.tsx          # 最多 4 模型 6 维雷达叠加与多维 PK 页
 │   ├── EvidenceDrawer.tsx       # 行内上弹证据溯源与 Ledger 详情浮窗
 │   ├── ParetoView.tsx           # API 定价 vs 分数 Pareto 前沿散点图
-│   ├── MethodologyView.tsx      # 计分方法、50 项基准档位与新鲜度、数据源健康状态
+│   ├── MethodologyView.tsx      # 计分方法、55 项基准档位与新鲜度、数据源健康状态
 │   ├── HexRadarChart.tsx        # SVG 六边形多模型对比雷达图
 │   ├── WeightPopover.tsx        # 自定义 6 维权重调优浮层
 │   └── ui/SlidingControls.tsx   # ResizeObserver 驱动的平滑滑动选择器
@@ -89,8 +89,8 @@ BackendIndex/
 │   ├── scoring.ts               # 客户端动态权重重算（含缺测修正）、覆盖门槛与不确定度区间
 │   └── types.ts                 # 前后端共享类型定义
 ├── pipeline/
-│   ├── config.py                # 6 维权重、档位/来源/新鲜度规则与 50 项基准注册表
-│   ├── fetchers.py              # 27 个上游抓取来源与定价 API 解析器
+│   ├── config.py                # 6 维权重、档位/来源/新鲜度规则与 55 项基准注册表
+│   ├── fetchers.py              # 34 个上游抓取来源与定价 API 解析器
 │   ├── normalizer.py            # 跨榜单模型名归一化、脚手架与推理档位写法统一
 │   ├── irt_scorer.py            # 分维度 2PL IRT（边际最大似然）、跨维度对齐、缺测修正与排名
 │   ├── models.py                # 观测记录与模型元数据 dataclass
