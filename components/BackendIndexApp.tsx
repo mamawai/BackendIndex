@@ -30,9 +30,15 @@ export function BackendIndexApp({ snapshot }: BackendIndexAppProps) {
   const [isDark, setIsDark] = useState(true);
 
   const defaultCompareIds = useMemo(() => {
-    const ranked = recomputeRankings(snapshot.models, DEFAULT_WEIGHTS, "overall", snapshot.rules.min_coverage);
+    const ranked = recomputeRankings(
+      snapshot.models,
+      DEFAULT_WEIGHTS,
+      "overall",
+      snapshot.rules.min_coverage,
+      snapshot.rules.reliability_tau
+    );
     return buildComparePreset(ranked, "top4", 4);
-  }, [snapshot.models, snapshot.rules.min_coverage]);
+  }, [snapshot.models, snapshot.rules.min_coverage, snapshot.rules.reliability_tau]);
 
   const [compareIds, setCompareIds] = useState<string[]>(defaultCompareIds);
 

@@ -34,7 +34,6 @@ interface CompareViewProps {
 type MatrixTab = "dimensions" | "benchmarks" | "specs";
 
 const KEY_SHARED_BENCHMARKS = [
-  "swe_rebench",
   "frontierswe",
   "frontiercode_2",
   "frontiercode_2_aa",
@@ -44,11 +43,11 @@ const KEY_SHARED_BENCHMARKS = [
   "vals_swebench",
   "swe_bench_pro",
   "vals_programbench",
+  "vals_code_migration",
   "mirrorcode",
   "scale_swe_atlas_refactoring",
   "terminal_bench_41",
   "terminal_bench_40",
-  "itbench_aa",
   "bird_dii_sql",
   "bird_dii_effisql",
   "livesqlbench",
@@ -61,7 +60,8 @@ const KEY_SHARED_BENCHMARKS = [
   "cwe_bench_v2",
   "cwe_bench_aa",
   "cybergym_e2e_aa",
-  "vals_cyber",
+  "deepsecbench_aa",
+  "vals_srebench",
   "autobaxbench_hard",
 ];
 
@@ -87,8 +87,15 @@ export function CompareView({
   const [pickerQuery, setPickerQuery] = useState("");
 
   const ranked = useMemo(
-    () => recomputeRankings(snapshot.models, weights, "overall", snapshot.rules.min_coverage),
-    [snapshot.models, snapshot.rules.min_coverage, weights]
+    () =>
+      recomputeRankings(
+        snapshot.models,
+        weights,
+        "overall",
+        snapshot.rules.min_coverage,
+        snapshot.rules.reliability_tau
+      ),
+    [snapshot.models, snapshot.rules.min_coverage, snapshot.rules.reliability_tau, weights]
   );
 
   const modelMap = useMemo(() => {

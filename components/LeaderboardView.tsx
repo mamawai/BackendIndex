@@ -73,8 +73,15 @@ export function LeaderboardView({
   );
 
   const ranked = useMemo(
-    () => recomputeRankings(snapshot.models, weights, view, snapshot.rules.min_coverage),
-    [snapshot.models, snapshot.rules.min_coverage, weights, view]
+    () =>
+      recomputeRankings(
+        snapshot.models,
+        weights,
+        view,
+        snapshot.rules.min_coverage,
+        snapshot.rules.reliability_tau
+      ),
+    [snapshot.models, snapshot.rules.min_coverage, snapshot.rules.reliability_tau, weights, view]
   );
 
   const filtered = useMemo(() => {
@@ -93,12 +100,13 @@ export function LeaderboardView({
   }, [ranked, openOnly, supportedOnly, completeOnly, view, search]);
 
   const getKeyBenchmarksForCategory = (m: WeightedModelRow, cat: CategoryId) => {
+    const irtParams = snapshot.categories[cat]?.irt_benchmarks ?? {};
     return Object.entries(m.representative_benchmarks)
       .filter(([bid]) => snapshot.benchmarks[bid]?.category === cat)
       .sort(
         (a, b) =>
-          (snapshot.benchmarks[b[0]]?.base_weight ?? 1) -
-          (snapshot.benchmarks[a[0]]?.base_weight ?? 1)
+          (irtParams[b[0]]?.discrimination ?? 0) -
+          (irtParams[a[0]]?.discrimination ?? 0)
       )
       .slice(0, 3);
   };
@@ -146,18 +154,7 @@ export function LeaderboardView({
     const incomparable = new Set(m.incomparable_categories ?? []);
     const incomplete = view === "overall" && !m.dynamicComplete;
     const incompleteNote = incomplete ? describeIncomplete(m, minCov, catLabel, tx, true) : null;
-    const guardNote = m.dynamicGuarded
-      ? m.dynamicGuardReason === "single_benchmark"
-        ? tx(
-            "2 分保护：该维度仅测 1 项基准的模型不排在 2 分以内的多基准实测模型之前",
-            "2-pt guard: single-benchmark entries in this dimension do not outrank multi-benchmark models within 2.0 pts"
-          )
-        : tx(
-            "2 分保护：单一来源的 Estimated 模型不排在 2 分以内的多方实测模型之前",
-            "2-pt guard: single-source Estimated models do not outrank multi-source models within 2.0 pts"
-          )
-      : null;
-    const rankTooltip = [incompleteNote, guardNote].filter(Boolean).join(tx("；", "; ")) || undefined;
+    const rankTooltip = incompleteNote || undefined;
 
     return (
       // Anchor table rows by rank slot so scores roll and CI bars glide in place across tabs
@@ -167,11 +164,6 @@ export function LeaderboardView({
           title={rankTooltip}
         >
           <span>{incomplete ? `≈${m.dynamicRank}` : m.dynamicRank}</span>
-          {guardNote && (
-            <span className="ml-0.5 text-[10px] text-[var(--color-warning)]" aria-hidden="true">
-              ↓
-            </span>
-          )}
         </td>
 
         <td>
@@ -228,13 +220,9 @@ export function LeaderboardView({
                 {tx("数据不全", "Incomplete")}
               </span>
             ) : (
-              <span
-                className={`tag ${m.evidence_status === "Supported" ? "g" : "w"}`}
-                title={m.dynamicGuardReason === "single_source" ? guardNote ?? undefined : undefined}
-              >
+              <span className={`tag ${m.evidence_status === "Supported" ? "g" : "w"}`}>
                 <i />
                 {m.evidence_status}
-                {m.dynamicGuardReason === "single_source" ? " · 2pt" : ""}
               </span>
             )}
           </div>
@@ -294,10 +282,9 @@ export function LeaderboardView({
               {view !== "overall" && singleBench.has(view) && (
                 <span
                   className="tag w"
-                  title={guardNote ?? tx("这个维度只有 1 项基准，分数参考价值有限", "Only one benchmark in this dimension")}
+                  title={tx("这个维度只有 1 项基准，分数参考价值有限", "Only one benchmark in this dimension")}
                 >
                   {tx("单基准", "1 bmk")}
-                  {m.dynamicGuardReason === "single_benchmark" ? " · 2pt" : ""}
                 </span>
               )}
             </div>
@@ -337,8 +324,8 @@ export function LeaderboardView({
               {snapshot.summary.total_observations}
             </span>
             {tx(
-              " 条实测记录），按基准档位、来源与新鲜度加权，分维度 2PL IRT 校准。点击任意行可溯源全部证据与脚手架。",
-              " measured runs), weighted by tier, provenance & freshness and calibrated per dimension with 2PL IRT. Click any row for full evidence."
+              " 条实测记录），取消人工档位与日历主观加权，完全由分维度 2PL IRT 区分度与经验贝叶斯等权六维自动校准。点击任意行可溯源全部证据与脚手架。",
+              " measured runs), zero manual tier or calendar weights — calibrated purely by data-driven per-dimension 2PL IRT & equal-weight Empirical Bayes. Click any row for full evidence."
             )}
           </p>
         </div>

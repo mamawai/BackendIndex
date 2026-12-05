@@ -14,10 +14,10 @@ from models import Observation
 # 0-100 展示刻度：分数 = sigmoid(ALPHA·θ + BETA)，θ 已对齐到 repo 维度的刻度
 ALPHA = 0.88
 BETA = 0.35
-# 数据完整的门槛：已测维度至少占当前维度权重的 70%；不到的照常排名，但标"数据不全"、名次仅供参考
-MIN_COVERAGE = 0.70
-# 跨维度固有标准差尺度 τ₀（0-100 分制）：综合分汇总时各维实测话语权按信度 τ₀²/(τ₀² + SE²) 连续折算，缺测自然退化为 0
-RELIABILITY_TAU = 6.5
+# 数据完整的门槛：已测维度至少占当前维度权重的 2/3（等权六维下即至少覆盖 4/6 维）；不到的照常排名，但标"数据不全"
+MIN_COVERAGE = 2.0 / 3.0
+# 经验贝叶斯跨维度结构标准差 τ₀ 兜底值（实际运行时由 _estimate_empirical_tau 从数据自动估计）
+RELIABILITY_TAU = 5.5
 # θ 积分网格：每个维度的模型总体按 N(0,1) 定刻度
 GRID = np.linspace(-6.0, 6.0, 481)
 LOG_PRIOR = -0.5 * GRID**2
@@ -469,11 +469,38 @@ class CategoryBaselineLine(NamedTuple):
     sxx: float
 
 
-def _dim_reliability(se: float | None) -> float:
+def _dim_reliability(se: float | None, tau: float = RELIABILITY_TAU) -> float:
     if se is None:
         return 0.0
-    tau2 = RELIABILITY_TAU * RELIABILITY_TAU
+    tau2 = tau * tau
     return tau2 / (tau2 + se * se)
+
+
+def _estimate_empirical_tau(
+    calibrations: dict[CategoryId, CategoryCalibration],
+    categories: list[CategoryId],
+    se_cap: float = 8.0,
+) -> float:
+    """Data-driven Empirical Bayes cross-dimension structural SD τ₀ (unbiased variance component)."""
+    mids = sorted({mid for c in categories for mid in calibrations[c].model_scores})
+    sample_vars: list[float] = []
+    meas_vars: list[float] = []
+    for mid in mids:
+        pts = [
+            (calibrations[c].model_scores[mid], calibrations[c].model_se[mid])
+            for c in categories
+            if mid in calibrations[c].model_scores and calibrations[c].model_se[mid] < se_cap
+        ]
+        if len(pts) < 4:
+            continue
+        ys = np.array([p[0] for p in pts], dtype=np.float64)
+        vs = np.array([p[1] ** 2 for p in pts], dtype=np.float64)
+        sample_vars.append(float(np.var(ys, ddof=1)))
+        meas_vars.append(float(np.mean(vs)))
+    if len(sample_vars) < 5:
+        return RELIABILITY_TAU
+    struct_var = max(float(np.mean(sample_vars)) - float(np.mean(meas_vars)), 1.0)
+    return round(math.sqrt(struct_var), 2)
 
 
 def _fit_category_baselines(
@@ -482,12 +509,13 @@ def _fit_category_baselines(
     categories: list[CategoryId],
     norm_w: dict[CategoryId, float],
     x_rel: dict[str, float],
+    tau: float,
 ) -> dict[CategoryId, CategoryBaselineLine]:
     """Fit E[S_c | X_rel] = a_c + b_c * X_rel per category on complete listed models weighted by measurement reliability."""
     complete_mids = [
         mid
         for mid in listed_mids
-        if sum(norm_w[c] for c in categories if mid in calibrations[c].model_scores) >= MIN_COVERAGE - 1e-9
+        if sum(norm_w[c] for c in categories if mid in calibrations[c].model_scores) >= MIN_COVERAGE - 1e-4
     ]
     lines: dict[CategoryId, CategoryBaselineLine] = {}
     for c in categories:
@@ -497,7 +525,7 @@ def _fit_category_baselines(
         xs = np.array([x_rel[mid] for mid in pool], dtype=np.float64)
         ys = np.array([calibrations[c].model_scores[mid] for mid in pool], dtype=np.float64)
         ses = np.array([calibrations[c].model_se[mid] for mid in pool], dtype=np.float64)
-        ws = np.array([_dim_reliability(float(se)) for se in ses], dtype=np.float64)
+        ws = np.array([_dim_reliability(float(se), tau) for se in ses], dtype=np.float64)
         ws /= ws.sum()
         mx = float(np.sum(ws * xs))
         my = float(np.sum(ws * ys))
@@ -579,7 +607,8 @@ def score_all_models(
             "is_listed": len(distinct_benchmarks) >= 3 and len(covered_cats) >= 2 and "repo" in core_cats,
         }
 
-    # 按维度实测信度 r = τ₀² / (τ₀² + SE²) 汇总各模型的可靠已测均值 X_rel，并在完整收录模型上拟合各维基线
+    # 数据驱动估计经验贝叶斯跨维结构标准差 τ₀，再按维度信度 r = τ₀² / (τ₀² + SE²) 汇总可靠已测均值 X_rel
+    emp_tau = _estimate_empirical_tau(calibrations, categories)
     x_rel: dict[str, float] = {}
     w_rel: dict[str, float] = {}
     for mid, ev in evidence.items():
@@ -588,7 +617,7 @@ def score_all_models(
         for c in ev["covered"]:
             sc = calibrations[c].model_scores[mid]
             se = calibrations[c].model_se[mid]
-            r = _dim_reliability(se)
+            r = _dim_reliability(se, emp_tau)
             wr = norm_w[c] * r
             num += wr * sc
             den += wr
@@ -596,7 +625,7 @@ def score_all_models(
         x_rel[mid] = num / den if den > 0 else 0.0
 
     listed_mids = [mid for mid, ev in evidence.items() if ev["is_listed"]]
-    baseline_lines = _fit_category_baselines(listed_mids, calibrations, categories, norm_w, x_rel)
+    baseline_lines = _fit_category_baselines(listed_mids, calibrations, categories, norm_w, x_rel, emp_tau)
 
     results: dict[str, dict[str, Any]] = {}
     sort_key: dict[str, tuple[float, float]] = {}
@@ -607,17 +636,17 @@ def score_all_models(
         coverage = sum(norm_w[c] for c in covered)
         measured = sum(norm_w[c] * cat_scores[c] for c in covered) / coverage
 
-        # 综合分按各维测量信度连续融合：高精度维度接近 100% 实测，极高噪声单基准与缺测维度平滑向跨维度基线靠拢，消除缺测断崖
+        # 综合分按经验贝叶斯信度连续融合：高精度维度接近 100% 实测，极高噪声单基准与缺测维度平滑向跨维度基线收缩
         xm = x_rel[mid]
         wrel = w_rel[mid]
-        b_rem = sum(norm_w[c] * (1.0 - _dim_reliability(cat_se[c])) * baseline_lines[c].slope for c in categories)
+        b_rem = sum(norm_w[c] * (1.0 - _dim_reliability(cat_se[c], emp_tau)) * baseline_lines[c].slope for c in categories)
         overall = 0.0
         meas_var = 0.0
         pred_var = 0.0
         for c in categories:
             sc = cat_scores[c]
             se = cat_se[c]
-            r = _dim_reliability(se)
+            r = _dim_reliability(se, emp_tau)
             ln = baseline_lines[c]
             pred_c = ln.intercept + ln.slope * xm
             overall += norm_w[c] * (r * (sc if sc is not None else 0.0) + (1.0 - r) * pred_c)
@@ -627,7 +656,7 @@ def score_all_models(
             pred_sd_c = ln.struct_sd * math.sqrt(1.0 + 1.0 / ln.n + ((xm - ln.mean_x) ** 2) / ln.sxx)
             pred_var += (norm_w[c] * (1.0 - r) * pred_sd_c) ** 2
         overall_se = math.sqrt(meas_var + pred_var)
-        # 排名用未取整的分数；完全同分时区间窄（证据更确定）的在前
+        # 排名严格按未取整的综合估分降序；完全同分时区间窄（证据更确定）的在前
         sort_key[mid] = (-overall, overall_se)
 
         raw_obs_all = all_obs_by_model.get(mid, [])
@@ -658,29 +687,12 @@ def score_all_models(
             "latest_date": latest_date,
         }
 
-    # 收录的模型都在同一张榜上排名；已测维度不到门槛的标为"数据不全"
+    # 收录的模型都在同一张榜上严格按统计估分排名（v4 移除硬编码 2 分冒泡补丁）；已测维度不到门槛的标为"数据不全"
     for r in results.values():
-        r["complete"] = r["coverage"] >= MIN_COVERAGE - 1e-9
+        r["complete"] = r["coverage"] >= MIN_COVERAGE - 1e-4
         r["rank_guarded"] = False
     ranked_pool = [r for r in results.values() if r["eligible_overall"]]
     ranked_pool.sort(key=lambda r: sort_key[r["canonical_id"]])
-
-    # 单一来源的 Estimated 模型，不允许排在 2 分以内的多方实测模型前面
-    changed = True
-    while changed:
-        changed = False
-        for idx in range(len(ranked_pool) - 1):
-            curr = ranked_pool[idx]
-            nxt = ranked_pool[idx + 1]
-            if (
-                curr["evidence_status"] == "Estimated"
-                and curr["independent_family_count"] < 2
-                and (curr["overall_score"] - nxt["overall_score"]) <= 2.0
-                and not (nxt["evidence_status"] == "Estimated" and nxt["independent_family_count"] < 2)
-            ):
-                curr["rank_guarded"] = True
-                ranked_pool[idx], ranked_pool[idx + 1] = nxt, curr
-                changed = True
 
     for entry in results.values():
         entry["rank"] = None
@@ -690,5 +702,6 @@ def score_all_models(
     stats = {
         "dispersion": {c: cal.dispersion for c, cal in calibrations.items()},
         "excluded_benchmarks": excluded_benchmarks,
+        "reliability_tau": emp_tau,
     }
     return results, calibrations, stats

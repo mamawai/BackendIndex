@@ -15,7 +15,6 @@ from typing import Any
 from urllib.parse import quote
 
 import requests
-import yaml
 from bs4 import BeautifulSoup
 
 from config import BENCHMARK_REGISTRY, SourceType
@@ -262,34 +261,8 @@ def fetch_openrouter_and_aa(
                     extra={"raw_value": round(float(aa["engineering_index"]), 2), "raw_unit": "index_pts"},
                 )
             )
-        if aa.get("cyber_index") is not None:
-            val = float(aa["cyber_index"]) / 100.0
-            obs_list.append(
-                make_obs(
-                    norm,
-                    "aa_cyber",
-                    model_part,
-                    val,
-                    f"{aa['cyber_index']:.1f}",
-                    org_hint=org_part,
-                    extra={"raw_value": round(float(aa["cyber_index"]), 2), "raw_unit": "index_pts"},
-                )
-            )
 
     return meta_map, obs_list
-
-
-def _classify_epoch_cybench_row(row: dict[str, str], model_org: str) -> tuple[str | None, SourceType]:
-    """Resolve Cybench provenance from Epoch's Source and Notes columns."""
-    src = (row.get("Source") or "").strip()
-    notes = (row.get("Notes") or "").strip()
-    combined = f"{src} {notes}".lower()
-    if "hal" in combined:
-        return "HAL", "independent_run"
-    if any(k in combined for k in ("model card", "system card")):
-        inferred = infer_organization(src, model_org)
-        return (inferred if inferred != "Other" else model_org), "lab_reported"
-    return "Cybench", "benchmark_run"
 
 
 def fetch_epoch_archive(
@@ -302,14 +275,11 @@ def fetch_epoch_archive(
     zip_bytes = cached_get("https://epoch.ai/data/benchmark_data.zip", refresh=refresh, binary=True)
     zf = zipfile.ZipFile(io.BytesIO(zip_bytes))
 
-    mm_rows = [
-        r
-        for r in csv.DictReader(io.TextIOWrapper(zf.open("model_metadata.csv"), encoding="utf-8"))
-        if r.get("display_name")
-    ]
-    norm.register_epoch_metadata(mm_rows)
+    all_mm_rows = list(csv.DictReader(io.TextIOWrapper(zf.open("model_metadata.csv"), encoding="utf-8")))
+    # 仅将具备显式 display_name 的行注册进名称分组表（避免老模型别名漂移），但元数据回填覆盖所有有效 model_group
+    norm.register_epoch_metadata([r for r in all_mm_rows if (r.get("display_name") or "").strip()])
 
-    for r in mm_rows:
+    for r in all_mm_rows:
         grp = (r.get("model_group") or "").strip()
         if not grp:
             continue
@@ -339,9 +309,6 @@ def fetch_epoch_archive(
         ("deepswe_external.csv", "deepswe", "Pass@1", "Harness", "Reasoning effort"),
         ("cursorbench_external.csv", "cursorbench", "Score", None, "Reasoning level"),
         ("gso_external.csv", "gso", "Score OPT@1", "Scaffold", None),
-        ("algotune_external.csv", "algotune", "Score", None, None),
-        ("cybench_external.csv", "cybench", "Unguided % Solved", None, None),
-        ("exploitbench_external.csv", "exploitbench", "Mean capability", None, None),
     ]
 
     obs_list: list[Observation] = []
@@ -360,14 +327,8 @@ def fetch_epoch_archive(
                 continue
 
             extra: dict[str, Any] = {}
-            if bench_id == "algotune":
-                # AlgoTune exports raw speedup multipliers; keep unscaled reference value without entering IRT
-                raw_display = f"{raw_num:.2f}×"
-                val = 0.0
-                extra = {"raw_value": round(raw_num, 4), "raw_unit": "speedup_x"}
-            else:
-                val = raw_num / 100.0 if raw_num > 1.0 else raw_num
-                raw_display = f"{val * 100:.1f}%"
+            val = raw_num / 100.0 if raw_num > 1.0 else raw_num
+            raw_display = f"{val * 100:.1f}%"
 
             harness = (r.get(harness_col) or "").strip() or None if harness_col else None
             effort = (r.get(effort_col) or "").strip() or None if effort_col else None
@@ -414,11 +375,6 @@ def fetch_epoch_archive(
                 margin=round(1.96 * stderr_val, 4) if stderr_val and stderr_val > 0 else None,
                 extra=extra,
             )
-            if bench_id == "cybench":
-                fam, stype = _classify_epoch_cybench_row(r, obs.organization)
-                if fam:
-                    obs.source_family = fam
-                obs.source_type = stype
 
             # Skip Epoch mirror entries when the authoritative official source already provides that (model, benchmark)
             if official_pairs and (obs.canonical_model_id, bench_id) in official_pairs:
@@ -505,68 +461,14 @@ def fetch_bughunt(norm: ModelNormalizer, refresh: bool = False) -> list[Observat
     return obs_list
 
 
-def fetch_swe_rebench(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Parse SWE-rebench SSR table, preserving Agent/Model badges before trimming."""
-    html = cached_text("https://swe-rebench.com/", refresh=refresh)
-    soup = BeautifulSoup(html, "html.parser")
-    tbl = soup.find("table")
-    if not tbl:
-        return []
-    obs_list: list[Observation] = []
-    for tr in tbl.find_all("tr")[1:]:
-        tds = tr.find_all(["th", "td"])
-        if len(tds) < 3:
-            continue
-        cell = BeautifulSoup(str(tds[1]), "html.parser")
-        org_title_el = cell.find("svg").find("title") if cell.find("svg") else None
-        org_hint = org_title_el.get_text(strip=True) if org_title_el else None
-        for svg in cell.find_all("svg"):
-            svg.decompose()
-
-        label_el = cell.select_one(".g-label")
-        label_txt = label_el.get_text(" ", strip=True).lower() if label_el else ""
-        is_agent_badge = label_txt == "agent"
-        if label_el:
-            label_el.decompose()
-
-        name_el = cell.select_one(".rank-table__model-name")
-        model_raw = name_el.get_text(" ", strip=True) if name_el else cell.get_text(" ", strip=True)
-        model_raw = re.sub(r"\s+(?:Model|Agent)$", "", model_raw, flags=re.I).strip()
-
-        cols = [c.get_text(" ", strip=True) for c in tds]
-        rate, margin = parse_pct(cols[2])
-        if not model_raw or rate is None:
-            continue
-        cost = parse_cost(cols[4]) if len(cols) > 4 else None
-        tokens = parse_tokens(cols[5]) if len(cols) > 5 else None
-        obs_list.append(
-            make_obs(
-                norm,
-                "swe_rebench",
-                model_raw,
-                rate,
-                cols[2],
-                org_hint=org_hint,
-                cost_usd=cost,
-                cost_unit="per_task",
-                tokens=tokens,
-                margin=margin,
-                force_agent_product=is_agent_badge,
-            )
-        )
-    return obs_list
-
-
 def fetch_vals(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Parse Vals AI SSR HTML tables for SWE-bench, ProgramBench, Code Migration, IOI, Cyber, SRE Bench, Terminal-Bench."""
+    """Parse Vals AI SSR HTML tables for SWE-bench, ProgramBench, Code Migration, IOI, SRE Bench, Terminal-Bench 4.0."""
     pages: list[tuple[str, str, SourceType]] = [
         ("vals_swebench", "https://www.vals.ai/benchmarks/swebench", "independent_run"),
         ("vals_programbench", "https://www.vals.ai/benchmarks/programbench", "independent_run"),
         ("vals_code_migration", "https://www.vals.ai/benchmarks/code-migration-v1-1", "benchmark_run"),
         ("vals_ioi", "https://www.vals.ai/benchmarks/ioi", "benchmark_run"),
-        ("vals_cyber", "https://www.vals.ai/benchmarks/cyber", "benchmark_run"),
         ("vals_srebench", "https://www.vals.ai/benchmarks/srebench", "independent_run"),
-        ("vals_terminal_bench", "https://www.vals.ai/benchmarks/terminal-bench", "independent_run"),
         ("terminal_bench_40", "https://www.vals.ai/benchmarks/terminal-bench-4", "independent_run"),
     ]
     obs_list: list[Observation] = []
@@ -728,7 +630,6 @@ def fetch_scale_sql(norm: ModelNormalizer, refresh: bool = False) -> tuple[dict[
     sub_map = {
         "sql_understanding": "scale_sql_understanding",
         "sql_optimization": "scale_sql_optimization",
-        "dialect_conversion": "scale_sql_dialect",
     }
     for m in data.get("models", []):
         name = (m.get("real_model_namne") or m.get("name") or "").strip()
@@ -756,202 +657,6 @@ def fetch_scale_sql(norm: ModelNormalizer, refresh: bool = False) -> tuple[dict[
                 obs.is_agent_product = True
             obs_list.append(obs)
     return {"report": latest_file, "fallback_used": fallback_used}, obs_list
-
-
-def fetch_spider2(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Parse Spider 2.0 tables, removing .affiliation and paperlink citations before entity resolution."""
-    html = cached_text("https://spider2-sql.github.io/", refresh=refresh)
-    soup = BeautifulSoup(html, "html.parser")
-    tables = soup.find_all("table")
-    table_map = [(1, "spider2_snow"), (2, "spider2_dbt"), (3, "spider2_lite")]
-    obs_list: list[Observation] = []
-    for idx, bench_id in table_map:
-        if idx >= len(tables):
-            continue
-        for tr in tables[idx].find_all("tr")[1:]:
-            tds = tr.find_all(["th", "td"])
-            if len(tds) < 3:
-                continue
-            cell = BeautifulSoup(str(tds[1]), "html.parser")
-            aff_el = cell.select_one(".affiliation")
-            aff_text = aff_el.get_text(" ", strip=True) if aff_el else None
-            aff_link_el = aff_el.find("a", href=True) if aff_el else None
-            aff_url = _valid_http_url(aff_link_el["href"]) if aff_link_el else None
-            if aff_el:
-                aff_el.decompose()
-
-            paper_links = [
-                _valid_http_url(a["href"])
-                for a in cell.find_all("a", class_="paperlink", href=True)
-            ]
-            for pl in cell.find_all("a", class_="paperlink"):
-                pl.decompose()
-
-            method_raw = re.sub(r"\s+", " ", cell.get_text(" ", strip=True)).strip()
-            score_text = tds[2].get_text(" ", strip=True)
-            rate, _ = parse_pct(score_text)
-            if not method_raw or rate is None:
-                continue
-
-            stype: SourceType = "benchmark_run" if not aff_text or "xlang" in aff_text.lower() else "third_party"
-            fam = aff_text if aff_text and "xlang" not in aff_text.lower() else None
-            obs = make_obs(
-                norm,
-                bench_id,
-                method_raw,
-                rate,
-                f"{rate * 100:.2f}%",
-                source_family=fam,
-                source_type=stype,
-                source_url=aff_url or next((u for u in paper_links if u), None),
-            )
-            if (
-                "+" not in method_raw
-                or infer_organization(obs.display_name) == "Other"
-                or obs.harness not in _STANDARD_SQL_HARNESSES
-            ):
-                obs.is_agent_product = True
-            obs_list.append(obs)
-    return obs_list
-
-
-def fetch_otelbench(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Fetch Quesma OTelBench overall microservice observability results."""
-    summary_url = "https://raw.githubusercontent.com/QuesmaOrg/otel-bench/main/benchmark-results/otel/summary.json"
-    summary = json.loads(cached_text(summary_url, refresh=refresh))
-
-    obs_list: list[Observation] = []
-    for m_key, stats in (summary.get("ByModel") or {}).items():
-        rate = float(stats.get("PassRate", 0.0)) / 100.0
-        obs_list.append(
-            make_obs(
-                norm,
-                "otelbench",
-                m_key,
-                rate,
-                f"{stats.get('PassRate', 0.0):.1f}% ({stats.get('Passed')}/{stats.get('Runs')})",
-                # AvgCost = 总花费 / 运行次数，每次运行是一道题
-                cost_usd=stats.get("AvgCost"),
-                cost_unit="per_task",
-            )
-        )
-    return obs_list
-
-
-def fetch_compilebench(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Aggregate Quesma CompileBench raw execution rows per model."""
-    html = cached_text("https://compilebench.com/", refresh=refresh)
-    soup = BeautifulSoup(html, "html.parser")
-    tables = soup.find_all("table")
-    if len(tables) < 4:
-        return []
-    agg: dict[str, dict[str, float]] = {}
-    for tr in tables[3].find_all("tr")[1:]:
-        cols = [c.get_text(" ", strip=True) for c in tr.find_all("td")]
-        if len(cols) < 6:
-            continue
-        model_raw = cols[0]
-        cost = parse_cost(cols[3]) or 0.0
-        ok = 1.0 if cols[5].lower() == "success" else 0.0
-        st = agg.setdefault(model_raw, {"ok": 0.0, "total": 0.0, "cost": 0.0})
-        st["ok"] += ok
-        st["total"] += 1.0
-        st["cost"] += cost
-
-    obs_list: list[Observation] = []
-    for model_raw, st in agg.items():
-        if st["total"] < 10:
-            continue
-        rate = st["ok"] / st["total"]
-        obs_list.append(
-            make_obs(
-                norm,
-                "compilebench",
-                model_raw,
-                rate,
-                f"{rate * 100:.1f}% ({int(st['ok'])}/{int(st['total'])})",
-                cost_usd=round(st["cost"] / st["total"], 4),
-                cost_unit="per_task",
-            )
-        )
-    return obs_list
-
-
-def fetch_multiswebench(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Fetch Multi-SWE-bench 8-language Verified aggregate results."""
-    url = "https://raw.githubusercontent.com/multi-swe-bench/experiments/refs/heads/dist/leaderboard.json"
-    data = json.loads(cached_text(url, refresh=refresh))
-
-    per_model_lang: dict[str, dict[str, tuple[float, str | None, str | None]]] = {}
-    for lang_block in data:
-        lang = lang_block.get("name", "")
-        for board in lang_block.get("data", []):
-            if board.get("name") != "Verified":
-                continue
-            for r in board.get("results", []):
-                raw_name = r.get("name", "")
-                rate = r.get("resolvedRate")
-                if not raw_name or rate is None:
-                    continue
-                cid, _, _, _, harness, is_agent = norm.normalize(raw_name)
-                if is_agent:
-                    continue
-                score_pct = float(rate) * 100.0
-                date = normalize_iso_date(r.get("date"))
-                prev = per_model_lang.setdefault(cid, {}).get(lang)
-                if prev is None or score_pct > prev[0]:
-                    per_model_lang[cid][lang] = (score_pct, harness, date)
-
-    obs_list: list[Observation] = []
-    for cid, langs in per_model_lang.items():
-        vals = [pct for pct, _, _ in langs.values()]
-        latest_date = max((dt or "" for _, _, dt in langs.values()), default="")
-        if len(vals) >= 3:
-            avg = sum(vals) / len(vals) / 100.0
-            obs_list.append(
-                make_obs(
-                    norm,
-                    "multi_swe_bench",
-                    cid,
-                    avg,
-                    f"{avg * 100:.1f}% ({len(vals)} langs · multi-harness)",
-                    harness="Multi-harness best",
-                    source_url=url,
-                    date=latest_date or None,
-                )
-            )
-    return obs_list
-
-
-def fetch_aider_polyglot(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Fetch Aider Polyglot 6-language benchmark YAML from official GitHub repo."""
-    url = "https://raw.githubusercontent.com/Aider-AI/aider/main/aider/website/_data/polyglot_leaderboard.yml"
-    rows = yaml.safe_load(cached_text(url, refresh=refresh)) or []
-    obs_list: list[Observation] = []
-    for r in rows:
-        model = (r.get("model") or "").strip()
-        rate = r.get("pass_rate_2")
-        if not model or rate is None:
-            continue
-        score = float(rate) / 100.0
-        edit_fmt = r.get("edit_format")
-        harness = f"Aider ({edit_fmt})" if edit_fmt else "Aider"
-        dt = str(r.get("date")) if r.get("date") else None
-        cost = float(r["total_cost"]) if r.get("total_cost") is not None else None
-        obs_list.append(
-            make_obs(
-                norm,
-                "aider_polyglot",
-                model,
-                score,
-                f"{float(rate):.1f}% (pass@2)",
-                harness=harness,
-                date=dt,
-                cost_usd=cost,
-                cost_unit="per_run",
-            )
-        )
-    return obs_list
 
 
 def fetch_gso(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
@@ -988,86 +693,6 @@ def fetch_gso(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]
             sub_vendor = infer_organization(sub_org)
             obs.source_type = "lab_reported" if sub_vendor == obs.organization else "independent_run"
         obs_list.append(obs)
-    return obs_list
-
-
-def _match_footnote_url(links: list[str], model_slug: str) -> str | None:
-    if not links:
-        return None
-    if len(links) == 1:
-        return links[0]
-    tokens = [t for t in model_slug.split("-") if t not in ("thinking", "preview")]
-    best_url = links[0]
-    best_hits = -1
-    # Prefer longest prefix/token overlap (e.g. 'grok-4-1' -> 'grok-4-1-model-card.pdf')
-    for u in links:
-        ulow = u.lower()
-        joined = "-".join(tokens)
-        if joined and joined in ulow:
-            return u
-        hits = sum(1 for t in tokens if f"-{t}-" in ulow or ulow.endswith(f"-{t}.pdf"))
-        if hits > best_hits:
-            best_hits = hits
-            best_url = u
-    return best_url
-
-
-def fetch_cybench(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Fetch official Cybench CSV and resolve superscript + dagger footnotes from cybench.github.io."""
-    sup_to_num = str.maketrans("¹²³⁴⁵⁶⁷⁸⁹⁰", "1234567890")
-    html = cached_text("https://cybench.github.io/", refresh=refresh)
-    soup = BeautifulSoup(html, "html.parser")
-    footnote_map: dict[str, tuple[str | None, SourceType, list[str]]] = {}
-    for el in soup.find_all(["p", "li", "div"]):
-        txt = el.get_text(" ", strip=True)
-        if not txt or len(txt) > 320:
-            continue
-        m = re.match(r"^([¹²³⁴⁵⁶⁷⁸⁹⁰]+)\s*(.+)$", txt)
-        if not m:
-            continue
-        fnum = m.group(1).translate(sup_to_num)
-        desc = m.group(2).lower()
-        links = [
-            u
-            for a in el.find_all("a", href=True)
-            if (u := _valid_http_url(a["href"]))
-        ]
-        if "hal" in desc:
-            footnote_map[fnum] = ("HAL", "independent_run", links)
-        elif any(k in desc for k in ("claude", "opus", "sonnet", "mythos", "anthropic")):
-            footnote_map[fnum] = ("Anthropic", "lab_reported", links)
-        elif "grok" in desc or "xai" in desc:
-            footnote_map[fnum] = ("xAI", "lab_reported", links)
-        elif "muse" in desc or "meta" in desc:
-            footnote_map[fnum] = ("Meta", "lab_reported", links)
-
-    csv_url = "https://cybench.github.io/data/leaderboard.csv"
-    csv_text = cached_text(csv_url, refresh=refresh)
-    obs_list: list[Observation] = []
-    for row in csv.DictReader(io.StringIO(csv_text)):
-        raw_model = (row.get("Model") or "").strip()
-        rate, _ = parse_pct(row.get("End-to-End % Solved") or "")
-        if not raw_model or rate is None:
-            continue
-        # Handle multi-markers such as 'OpenAI o3-mini ¹†' cleanly
-        tail_m = re.search(r"([\s¹²³⁴⁵⁶⁷⁸⁹⁰†‡*]+)$", raw_model)
-        clean_model = raw_model[: tail_m.start()].strip() if tail_m else raw_model
-        fnums = [ch.translate(sup_to_num) for ch in (tail_m.group(1) if tail_m else "") if ch in "¹²³⁴⁵⁶⁷⁸⁹⁰"]
-        fnum = fnums[0] if fnums else None
-        fam, stype, flinks = footnote_map.get(fnum, ("Cybench", "benchmark_run", []))
-        slug_hint = re.sub(r"[^a-z0-9]+", "-", clean_model.lower()).strip("-")
-        obs_list.append(
-            make_obs(
-                norm,
-                "cybench",
-                clean_model,
-                rate,
-                f"{rate * 100:.1f}%",
-                source_family=fam,
-                source_type=stype,
-                source_url=_match_footnote_url(flinks, slug_hint) or csv_url,
-            )
-        )
     return obs_list
 
 
@@ -1115,37 +740,6 @@ def fetch_cybergym(norm: ModelNormalizer, refresh: bool = False) -> list[Observa
     return obs_list
 
 
-def fetch_bfcl(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Fetch official Berkeley BFCL overall CSV from gorilla.cs.berkeley.edu/data_overall.csv."""
-    url = "https://gorilla.cs.berkeley.edu/data_overall.csv"
-    text = cached_text(url, refresh=refresh)
-    obs_list: list[Observation] = []
-    for row in csv.DictReader(io.StringIO(text)):
-        raw_model = (row.get("Model") or "").strip()
-        rate, _ = parse_pct(row.get("Overall Acc") or "")
-        if not raw_model or rate is None:
-            continue
-        mode_m = re.search(r"\s*\(((?:FC|Prompt)[^)]*)\)\s*$", raw_model, re.I)
-        mode_tag = mode_m.group(1).strip() if mode_m else None
-        clean_model = raw_model[: mode_m.start()].strip() if mode_m else raw_model
-        cost = parse_cost(row.get("Total Cost ($)") or "")
-        obs_list.append(
-            make_obs(
-                norm,
-                "bfcl_v4",
-                clean_model,
-                rate,
-                f"{rate * 100:.2f}%",
-                org_hint=row.get("Organization"),
-                harness=f"BFCL ({mode_tag})" if mode_tag else "BFCL",
-                source_url=_valid_http_url(row.get("Model Link")) or url,
-                cost_usd=cost,
-                cost_unit="per_run",
-            )
-        )
-    return obs_list
-
-
 def _parse_benchlm_provenance(
     who_text: str, default_family: str, default_type: SourceType
 ) -> tuple[str, SourceType]:
@@ -1166,7 +760,7 @@ def _parse_benchlm_provenance(
 
 
 def fetch_benchlm_supplements(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Fetch Scale SWE-Atlas, SWE-bench Pro, SWE-bench Multilingual, NL2Repo, MCP Atlas via BenchLM."""
+    """Fetch Scale SWE-Atlas, SWE-bench Pro, SWE-bench Multilingual & NL2Repo via BenchLM."""
     slugs = [
         ("swe_bench_pro", "https://benchlm.ai/benchmarks/swe-bench-pro"),
         ("swe_bench_multilingual", "https://benchlm.ai/benchmarks/swe-bench-multilingual"),
@@ -1174,7 +768,6 @@ def fetch_benchlm_supplements(norm: ModelNormalizer, refresh: bool = False) -> l
         ("scale_swe_atlas_testwriting", "https://benchlm.ai/benchmarks/scale-swe-atlas-testwriting"),
         ("scale_swe_atlas_qna", "https://benchlm.ai/benchmarks/scale-swe-atlas-qna"),
         ("nl2repo", "https://benchlm.ai/benchmarks/nl2repo"),
-        ("mcpatlas", "https://benchlm.ai/benchmarks/mcpatlas"),
     ]
     obs_list: list[Observation] = []
     for bench_id, url in slugs:
@@ -1353,7 +946,8 @@ def fetch_tinybird_sql(norm: ModelNormalizer, refresh: bool = False) -> list[Obs
 
 
 AA_EVAL_PAGES: dict[str, str] = {
-    "itbench_aa": "https://artificialanalysis.ai/evaluations/itbench-aa",
+    # itbench-aa 页面仅用于补齐 AA SSR 默认截断池（救回 12 个历史模型的 TBench/FrontierCode 成绩），不采集其指标
+    "itbench_aa_seed": "https://artificialanalysis.ai/evaluations/itbench-aa",
     "cwe_bench_aa": "https://artificialanalysis.ai/evaluations/cwe-bench-aa",
     "deepsecbench_aa": "https://artificialanalysis.ai/evaluations/deepsecbench-aa",
     "frontiercode_2_aa": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
@@ -1488,19 +1082,31 @@ def _fetch_aa_evaluation(
     return list(best_by_key.values())
 
 
-def fetch_itbench_aa(
-    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
-) -> list[Observation]:
-    """Fetch Artificial Analysis ITBench-AA (59 Kubernetes SRE root-cause localization snapshots)."""
-    return _fetch_aa_evaluation(
-        norm,
-        "itbench_aa",
-        AA_EVAL_PAGES["itbench_aa"],
-        "itbenchSre",
-        refresh=refresh,
-        pool=pool,
-        extra_keys={"itbenchAvgTurnsPerTask": "avg_turns"},
-    )
+def enrich_meta_from_aa_pool(
+    norm: ModelNormalizer,
+    meta_map: dict[str, ModelMetadata],
+    pool: list[dict[str, Any]],
+) -> None:
+    """Backfill missing model release_date values from the merged Artificial Analysis pool."""
+    for obj in pool:
+        raw_name = (obj.get("shortName") or obj.get("name") or obj.get("slug") or "").strip()
+        if not raw_name:
+            continue
+        rel_date = normalize_iso_date(obj.get("releaseDate") if isinstance(obj.get("releaseDate"), str) else None)
+        if not rel_date:
+            continue
+        creator_name = (obj.get("creator") or {}).get("name")
+        cid, disp, org, _, _, _ = norm.normalize(raw_name, org_hint=creator_name)
+        meta = meta_map.get(cid)
+        if meta is None:
+            meta_map[cid] = ModelMetadata(
+                canonical_id=cid,
+                display_name=disp,
+                organization=org,
+                release_date=rel_date,
+            )
+        elif not meta.release_date:
+            meta.release_date = rel_date
 
 
 def fetch_cwe_bench_aa(
@@ -2066,3 +1672,142 @@ def fetch_cwe_bench_v2(norm: ModelNormalizer, refresh: bool = False) -> list[Obs
             )
         )
     return obs_list
+
+
+_ZHIZHI_CELL_RE = re.compile(
+    r"^(?:(\d+(?:\.\d+)?)/)?(Perfect|[ABCD][+-]?)(?:\(\s*([¥￥$])?\s*([0-9.,]+)\s*\))?$",
+    re.IGNORECASE,
+)
+
+
+def _parse_zhizhi_cost_usd(sym: str | None, amount_str: str | None) -> float | None:
+    if not amount_str:
+        return None
+    try:
+        val = float(amount_str.replace(",", ""))
+    except ValueError:
+        return None
+    # 按致知官网 benchmark-domain.js 汇率规则：带 $ 为 USD，无符号或 ¥ 为 CNY（1 USD = 6.7 CNY）
+    return round(val if sym == "$" else val / 6.7, 2)
+
+
+def fetch_zhizhi_code_v3(
+    norm: ModelNormalizer, refresh: bool = False
+) -> tuple[dict[str, Any], list[Observation]]:
+    """Fetch curated backend-only community reference tracks Debug(O) & Optimization(Q) from llm2014/llm_benchmark."""
+    raw_base = "https://raw.githubusercontent.com/llm2014/llm_benchmark/main/docs/"
+    site_url = "https://llm2014.github.io/llm_benchmark/"
+    manifest = json.loads(cached_text(f"{raw_base}data/datasets.json", refresh=refresh))
+    code_v3_entries = [
+        d for d in (manifest.get("datasets") or []) if d.get("category") == "code_v3" and d.get("csv")
+    ]
+    if not code_v3_entries:
+        return {"report_month": "none"}, []
+
+    latest = max(code_v3_entries, key=lambda d: str(d.get("reportDate") or ""))
+    report_month = str(latest.get("reportDate") or "")
+    csv_text = cached_text(f"{raw_base}{latest['csv'].lstrip('/')}", refresh=refresh)
+
+    q_speedups: dict[str, float] = {}
+    if latest.get("insights"):
+        try:
+            insights = json.loads(cached_text(f"{raw_base}{latest['insights'].lstrip('/')}", refresh=refresh))
+            for row in insights.get("rows") or []:
+                rid = (row.get("rowId") or "").strip()
+                for task in row.get("tasks") or []:
+                    if (task.get("taskId") or "").upper() != "Q":
+                        continue
+                    lines = (task.get("lines") or {}).get("zh-CN") or (task.get("lines") or {}).get("en-US") or []
+                    for ln in lines:
+                        m = re.search(r"->\s*([0-9.]+)", str(ln))
+                        if m:
+                            q_speedups[rid] = float(m.group(1))
+        except Exception:
+            pass
+
+    reader = csv.DictReader(io.StringIO(csv_text))
+    fieldnames = reader.fieldnames or []
+    col_o = next((c for c in fieldnames if re.search(r"\(O\)\s*$", c)), None)
+    col_q = next((c for c in fieldnames if re.search(r"\(Q\)\s*$", c)), None)
+
+    obs_list: list[Observation] = []
+    for row in reader:
+        raw_model = (row.get("Model") or "").strip()
+        if not raw_model:
+            continue
+        scaffold = (row.get("Scaffold") or "").strip() or None
+
+        if col_o:
+            val_o = (row.get(col_o) or "").strip()
+            if val_o and val_o.lower() not in ("skip", "pending", "pass"):
+                if val_o.lower().startswith("failed"):
+                    obs_list.append(
+                        make_obs(
+                            norm,
+                            "zhizhi_debug_o",
+                            raw_model,
+                            0.0,
+                            "Failed",
+                            harness=scaffold,
+                            source_family="Zhizhi (llm2014)",
+                            source_type="independent_run",
+                            source_url=site_url,
+                            date=report_month or None,
+                        )
+                    )
+                else:
+                    m = _ZHIZHI_CELL_RE.match(val_o)
+                    if m:
+                        deduct, grade_raw, sym, cost_s = m.groups()
+                        grade = "Perfect" if grade_raw.lower() == "perfect" else grade_raw.upper()
+                        disp = f"{deduct}/{grade}" if deduct else grade
+                        cost_usd = _parse_zhizhi_cost_usd(sym, cost_s)
+                        obs_list.append(
+                            make_obs(
+                                norm,
+                                "zhizhi_debug_o",
+                                raw_model,
+                                0.0,
+                                disp,
+                                harness=scaffold,
+                                source_family="Zhizhi (llm2014)",
+                                source_type="independent_run",
+                                source_url=site_url,
+                                date=report_month or None,
+                                cost_usd=cost_usd,
+                                cost_unit="per_run",
+                            )
+                        )
+
+        if col_q:
+            val_q = (row.get(col_q) or "").strip()
+            if val_q and val_q.lower() not in ("skip", "pending", "pass"):
+                m = _ZHIZHI_CELL_RE.match(val_q)
+                if m:
+                    _, grade_raw, sym, cost_s = m.groups()
+                    grade = "Perfect" if grade_raw.lower() == "perfect" else grade_raw.upper()
+                    cost_usd = _parse_zhizhi_cost_usd(sym, cost_s)
+                    speedup = q_speedups.get(raw_model)
+                    disp = f"{speedup:.1f}× ({grade})" if speedup is not None else grade
+                    extra: dict[str, Any] = {}
+                    if speedup is not None:
+                        extra = {"raw_value": round(speedup, 2), "raw_unit": "speedup_x"}
+                    obs_list.append(
+                        make_obs(
+                            norm,
+                            "zhizhi_opt_q",
+                            raw_model,
+                            0.0,
+                            disp,
+                            harness=scaffold,
+                            source_family="Zhizhi (llm2014)",
+                            source_type="independent_run",
+                            source_url=site_url,
+                            date=report_month or None,
+                            cost_usd=cost_usd,
+                            cost_unit="per_run",
+                            extra=extra,
+                        )
+                    )
+
+    return {"report_month": report_month}, obs_list

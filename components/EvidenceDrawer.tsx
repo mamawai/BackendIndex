@@ -36,8 +36,8 @@ interface EvidenceDrawerProps {
 const SOURCE_BADGE: Record<string, { zh: string; en: string; cls: string }> = {
   benchmark_run: { zh: "维护方亲测", en: "Maintainer Run", cls: "tag g" },
   independent_run: { zh: "独立第三方", en: "Independent", cls: "tag b" },
-  lab_reported: { zh: "厂商自报 (×0.72)", en: "Lab Reported (×0.72)", cls: "tag w" },
-  third_party: { zh: "第三方转引 (×0.72)", en: "Third-Party (×0.72)", cls: "tag" },
+  lab_reported: { zh: "厂商自报 (×0.50)", en: "Lab Reported (×0.50)", cls: "tag w" },
+  third_party: { zh: "第三方转引 (×0.50)", en: "Third-Party (×0.50)", cls: "tag" },
 };
 
 const TIER_CLS: Record<string, string> = {
@@ -136,26 +136,14 @@ export function EvidenceDrawer({
             {bmeta && (
               <div className="font-mono text-[10px] text-[var(--color-faint)]">
                 {!bmeta.scored
-                  ? tx("外部对照 (不进主分)", "Ref Only (Non-IRT)")
+                  ? bmeta.source_family.includes("Zhizhi")
+                    ? tx("社区实战对照 (不进主分)", "Community Ref (Non-IRT)")
+                    : tx("外部对照 (不进主分)", "Ref Only (Non-IRT)")
                   : bmeta.comparable === false
                     ? tx("未计分 · 与本维度主榜不连通", "Not scored · disconnected from main set")
                     : bmeta.core === false
-                      ? tx(`辅助权重 ×${bmeta.base_weight.toFixed(2)}`, `Aux ×${bmeta.base_weight.toFixed(2)}`)
-                      : tx(`基准权重 ×${bmeta.base_weight.toFixed(2)}`, `Weight ×${bmeta.base_weight.toFixed(2)}`)}
-                {bmeta.scored && bmeta.comparable !== false && bmeta.freshness_factor < 1 && (
-                  <span
-                    title={
-                      bmeta.last_activity
-                        ? tx(`最近一次更新 ${bmeta.last_activity}`, `Last activity ${bmeta.last_activity}`)
-                        : undefined
-                    }
-                  >
-                    {" · "}
-                    {bmeta.freshness === "archived"
-                      ? tx(`已归档 ×${bmeta.freshness_factor.toFixed(2)}`, `Archived ×${bmeta.freshness_factor.toFixed(2)}`)
-                      : tx(`陈旧 ×${bmeta.freshness_factor.toFixed(2)}`, `Stale ×${bmeta.freshness_factor.toFixed(2)}`)}
-                  </span>
-                )}
+                      ? tx("辅助子项 · IRT 数据定权", "Auxiliary · IRT data-weighted")
+                      : tx("核心入模 · IRT 数据定权", "Core · IRT data-weighted")}
               </div>
             )}
           </div>
@@ -245,19 +233,6 @@ export function EvidenceDrawer({
             {!model.dynamicComplete && (
               <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--color-warning)]">
                 {describeIncomplete(model, minCoverage, catLabel, tx, true)}
-              </p>
-            )}
-            {model.dynamicGuarded && (
-              <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--color-warning)]">
-                {model.dynamicGuardReason === "single_benchmark"
-                  ? tx(
-                      "2 分保护：当前单维视图下该模型仅覆盖 1 项计分基准，按规则不排在 2 分以内的多基准实测模型之前。",
-                      "2-pt close-call guard: in this dimension view the model has only 1 scored benchmark, so it does not outrank multi-benchmark models within 2.0 points."
-                    )
-                  : tx(
-                      "2 分保护：该模型目前仅有单一实测来源，按规则不排在 2 分以内的多方实测模型之前。",
-                      "2-pt close-call guard: single-source Estimated models do not outrank multi-source measured models within 2.0 points."
-                    )}
               </p>
             )}
           </div>

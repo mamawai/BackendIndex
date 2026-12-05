@@ -1,16 +1,44 @@
 import type { BenchmarkMeta, CategoryId, ModelEntry } from "./types";
 
 export const DEFAULT_WEIGHTS: Record<CategoryId, number> = {
-  repo: 25,
-  architecture: 15,
+  repo: 20,
+  architecture: 20,
   systems: 20,
-  sql: 15,
-  performance: 15,
-  security: 10,
+  sql: 20,
+  performance: 20,
+  security: 20,
 };
 
-/** 跨维度固有标准差尺度 τ₀（与管线 RELIABILITY_TAU = 6.5 一致） */
-export const RELIABILITY_TAU = 6.5;
+export interface WeightPreset {
+  id: string;
+  zh: string;
+  en: string;
+  weights: Record<CategoryId, number>;
+}
+
+export const WEIGHT_PRESETS: WeightPreset[] = [
+  {
+    id: "equal",
+    zh: "六维等权（默认）",
+    en: "Equal 6D (Default)",
+    weights: { repo: 20, architecture: 20, systems: 20, sql: 20, performance: 20, security: 20 },
+  },
+  {
+    id: "backend",
+    zh: "后端研发侧重",
+    en: "Backend Focused",
+    weights: { repo: 25, architecture: 15, systems: 20, sql: 15, performance: 15, security: 10 },
+  },
+  {
+    id: "infra",
+    zh: "仓库与运维",
+    en: "Repo & SRE",
+    weights: { repo: 35, architecture: 15, systems: 30, sql: 10, performance: 5, security: 5 },
+  },
+];
+
+/** 跨维度固有标准差尺度 τ₀ 兜底值（实际运行时优先采用 snapshot.rules.reliability_tau 的经验贝叶斯自动估计值） */
+export const RELIABILITY_TAU = 5.5;
 
 export function dimReliability(se: number | null | undefined, tau = RELIABILITY_TAU): number {
   if (se === null || se === undefined) return 0;
@@ -28,7 +56,7 @@ export interface WeightedModelRow extends ModelEntry {
   dynamicCoverage: number;
   /** false = 已测维度不到门槛（数据不全）：照常排名，但名次仅供参考 */
   dynamicComplete: boolean;
-  /** true = 因单一来源或单基准 2 分保护规则被排在 2 分以内的更充分实测模型之后 */
+  /** 预留字段（v4 已取消硬编码 2 分冒泡保护，恒为 false） */
   dynamicGuarded: boolean;
   dynamicGuardReason?: "single_source" | "single_benchmark" | null;
   /** 只给数据不全的模型：按它的区间，在当前榜单里可能落在的名次范围 [最好, 最差] */
@@ -52,29 +80,6 @@ function attachRankRanges(rows: WeightedModelRow[]): void {
     const best = 1 + others.filter((s) => s > r.dynamicCi[1]).length;
     const worst = 1 + others.filter((s) => s > r.dynamicCi[0]).length;
     r.dynamicRankRange = [best, Math.max(best, worst)];
-  }
-}
-
-/** 证据偏薄的模型（综合榜单一来源 Estimated / 单维榜仅 1 项基准），不允许排在 2 分以内的多源或多基准实测模型前面 */
-function applyTwoPointGuard(
-  rows: WorkRow[],
-  isThin: (r: WorkRow) => boolean,
-  reason: "single_source" | "single_benchmark"
-): void {
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (let i = 0; i < rows.length - 1; i++) {
-      const curr = rows[i];
-      const next = rows[i + 1];
-      if (isThin(curr) && !isThin(next) && curr.dynamicScore - next.dynamicScore <= 2.0) {
-        curr.dynamicGuarded = true;
-        curr.dynamicGuardReason = reason;
-        rows[i] = next;
-        rows[i + 1] = curr;
-        changed = true;
-      }
-    }
   }
 }
 
@@ -121,7 +126,7 @@ export interface OverallEstimate {
 export function estimateOverall(
   models: ModelEntry[],
   weights: Record<CategoryId, number>,
-  minCoverage = 0.7,
+  minCoverage = 2 / 3,
   reliabilityTau = RELIABILITY_TAU
 ): Map<string, OverallEstimate> {
   const allCats: CategoryId[] = ["repo", "architecture", "systems", "sql", "performance", "security"];
@@ -158,7 +163,7 @@ export function estimateOverall(
     xRel.set(m.canonical_id, den > 0 ? num / den : 0);
   }
 
-  const completeModels = models.filter((m) => (covMap.get(m.canonical_id) ?? 0) >= minCoverage - 1e-9);
+  const completeModels = models.filter((m) => (covMap.get(m.canonical_id) ?? 0) >= minCoverage - 1e-4);
   const lines = {} as Record<CategoryId, CategoryBaselineLine>;
   for (const c of allCats) {
     lines[c] = { intercept: 0, slope: 1, structSd: 0, n: 0, meanX: 0, sxx: 1 };
@@ -271,9 +276,10 @@ export function recomputeRankings(
   models: ModelEntry[],
   weights: Record<CategoryId, number>,
   activeCategory: CategoryId | "overall",
-  minCoverage: number
+  minCoverage: number,
+  reliabilityTau = RELIABILITY_TAU
 ): WeightedModelRow[] {
-  // 单维度视图：有这个维度分数的模型都按维度分排名，并对仅测 1 项基准的模型施加 2 分邻近保护
+  // 单维度视图：有这个维度分数的模型严格按维度分降序排列（v4 移除硬编码 2 分冒泡保护）
   if (activeCategory !== "overall") {
     const rows: WorkRow[] = [];
     for (const m of models) {
@@ -295,19 +301,17 @@ export function recomputeRankings(
       });
     }
     rows.sort((a, b) => b.dynamicScore - a.dynamicScore || a.se - b.se);
-    applyTwoPointGuard(
-      rows,
-      (r) => Boolean(r.single_benchmark_categories?.includes(activeCategory)),
-      "single_benchmark"
-    );
     return rows.map(({ se: _se, ...r }, idx) => ({ ...r, dynamicRank: idx + 1 }));
   }
 
   const categories = Object.keys(weights) as CategoryId[];
   const totalWeight = categories.reduce((acc, c) => acc + Math.max(0, weights[c]), 0);
-  const isDefault = categories.every((c) => Math.abs(weights[c] - DEFAULT_WEIGHTS[c]) < 0.01);
+  const defTotal = categories.reduce((acc, c) => acc + DEFAULT_WEIGHTS[c], 0) || 1;
+  const isDefault =
+    totalWeight > 0 &&
+    categories.every((c) => Math.abs(weights[c] / totalWeight - DEFAULT_WEIGHTS[c] / defTotal) < 1e-4);
 
-  // 默认权重直接用管线算好的分数和名次，保证两边完全一致
+  // 默认等权直接用管线算好的分数和名次，保证前后端完全一致
   if (isDefault || totalWeight <= 0) {
     const rows: WeightedModelRow[] = models.map((m) => ({
       ...m,
@@ -316,8 +320,8 @@ export function recomputeRankings(
       dynamicRank: m.rank,
       dynamicCoverage: m.coverage,
       dynamicComplete: m.complete,
-      dynamicGuarded: Boolean(m.rank_guarded),
-      dynamicGuardReason: m.rank_guarded ? "single_source" : null,
+      dynamicGuarded: false,
+      dynamicGuardReason: null,
       dynamicRankRange: null,
     }));
     rows.sort((a, b) => a.dynamicRank - b.dynamicRank);
@@ -325,7 +329,7 @@ export function recomputeRankings(
     return rows;
   }
 
-  const estimates = estimateOverall(models, weights, minCoverage);
+  const estimates = estimateOverall(models, weights, minCoverage, reliabilityTau);
   const work: WorkRow[] = [];
   for (const m of models) {
     const e = estimates.get(m.canonical_id);
@@ -336,7 +340,7 @@ export function recomputeRankings(
       dynamicCi: toInterval(e.score, e.se),
       dynamicRank: 0,
       dynamicCoverage: e.coverage,
-      dynamicComplete: e.coverage >= minCoverage - 1e-9,
+      dynamicComplete: e.coverage >= minCoverage - 1e-4,
       dynamicGuarded: false,
       dynamicGuardReason: null,
       dynamicRankRange: null,
@@ -345,11 +349,6 @@ export function recomputeRankings(
   }
 
   work.sort((a, b) => b.dynamicScore - a.dynamicScore || a.se - b.se);
-  applyTwoPointGuard(
-    work,
-    (r) => r.evidence_status === "Estimated" && r.independent_family_count < 2,
-    "single_source"
-  );
   const rows: WeightedModelRow[] = work.map(({ se: _se, ...r }, idx) => ({ ...r, dynamicRank: idx + 1 }));
   attachRankRanges(rows);
   return rows;
@@ -553,7 +552,6 @@ export function getEvidenceDepthTone(families: number): {
 }
 
 export const BENCHMARK_SHORT_NAMES: Record<string, string> = {
-  swe_rebench: "SWE-rebench",
   frontierswe: "FrontierSWE",
   frontiercode: "FrontierCode",
   frontiercode_2: "FC 2.0",
@@ -570,42 +568,27 @@ export const BENCHMARK_SHORT_NAMES: Record<string, string> = {
   swe_bench_pro: "SWE-Pro",
   swe_bench_multilingual: "SWE-ML",
   nl2repo: "NL2Repo",
-  multi_swe_bench: "Multi-SWE",
-  aider_polyglot: "Aider",
+  zhizhi_debug_o: "Zhizhi Debug",
   terminal_bench_41: "TB-4.1",
   terminal_bench_40: "TB-4.0",
-  vals_terminal_bench: "Vals TB 1.0",
   mirrorcode: "MirrorCode",
-  otelbench: "OTelBench",
-  compilebench: "CompileBench",
-  itbench_aa: "ITBench-AA",
-  mcpatlas: "MCP Atlas",
   bird_dii_sql: "BIRD DII SQL",
   bird_dii_effisql: "Effi-SQL",
   livesqlbench: "LiveSQL",
   scale_sql_understanding: "SCALE Und",
   scale_sql_optimization: "SCALE Opt",
-  scale_sql_dialect: "SCALE Dial",
-  spider2_snow: "Spider2 Snow",
-  spider2_lite: "Spider2 Lite",
-  spider2_dbt: "Spider2 DBT",
   tinybird_sql: "Tinybird SQL",
   gso: "GSO",
   frontierswe_perf: "FSWE Perf",
   vals_ioi: "Vals IOI v2",
-  algotune: "AlgoTune",
   inferencebench: "InferenceBench",
+  zhizhi_opt_q: "Zhizhi Opt",
   aa_engineering: "AA Eng",
-  bfcl_v4: "BFCL v4",
   cwe_bench_v2: "CWE-bench v2",
   cwe_bench_aa: "CWE-Bench (AA)",
   cybergym_e2e_aa: "CyberGym E2E",
   deepsecbench_aa: "DeepsecBench",
   vals_srebench: "Vals RevEng",
-  vals_cyber: "Vals Cyber",
   cybergym: "CyberGym",
-  cybench: "Cybench",
-  exploitbench: "ExploitBench",
   autobaxbench_hard: "AutoBax Hard",
-  aa_cyber: "AA Cyber",
 };

@@ -28,7 +28,6 @@ export function ScoringFlow({ snapshot }: ScoringFlowProps) {
   const [modelId, setModelId] = useState(snapshot.models[0]?.canonical_id ?? "");
   const model = snapshot.models.find((m) => m.canonical_id === modelId) ?? snapshot.models[0];
 
-  const excludedCount = CATS.reduce((acc, c) => acc + (categories[c]?.excluded_benchmarks?.length ?? 0), 0);
   const steps = [
     {
       title: tx("抓取", "Collect"),
@@ -47,32 +46,35 @@ export function ScoringFlow({ snapshot }: ScoringFlowProps) {
       ),
     },
     {
-      title: tx("加权", "Weight"),
-      value: `S ×${tw.S} · A ×${tw.A} · B ×${tw.B}`,
+      title: tx("去主观配权", "Objective Weight"),
+      value: tx("零档位 · 零日历折扣", "Zero tier/age knobs"),
       note: tx(
-        `× 来源（实测 ×${sw.benchmark_run}，自报/转引 ×${sw.lab_reported}）× 新鲜度（${summary.stale_benchmarks}/${summary.scored_benchmarks} 项超过 ${rules.fresh_days} 天被降权）`,
-        `× provenance (measured ×${sw.benchmark_run}, self-reported ×${sw.lab_reported}) × freshness (${summary.stale_benchmarks}/${summary.scored_benchmarks} older than ${rules.fresh_days} days down-weighted)`
+        `取消人工 S/A/B 倍权与日历衰减；独立实测 ×${sw.benchmark_run}、自报/转引 ×${sw.lab_reported}，再做同题拆权、单源封顶与抽样误差衰减`,
+        `No manual tier or calendar multipliers; measured ×${sw.benchmark_run}, self-reported ×${sw.lab_reported}, plus overlap split, family cap & stderr attenuation`
       ),
     },
     {
       title: tx("分维度 IRT", "Per-Dimension IRT"),
       value: tx("6 个维度各自拟合", "6 separate fits"),
       note: tx(
-        `估出每个基准的难度和区分度，不借其它维度的分；和主榜不连通的 ${excludedCount} 项基准不计分；再按精度加权对齐到仓库研发刻度`,
-        `Estimates each benchmark's difficulty & discrimination with no cross-dimension borrowing; ${excludedCount} disconnected benchmarks are not scored; precision-weighted linking to the Repo scale`
+        `由数据自动学出每个基准的难度与区分度 a（好基准自动高权、高噪基准自动低权），不借其它维度分数，按精度加权对齐到仓库研发刻度`,
+        `Data-driven difficulty & discrimination a (clean benchmarks naturally earn higher Fisher weight); no cross-dimension borrowing; precision-weighted linking to Repo scale`
       ),
     },
     {
-      title: tx("加权合成", "Combine"),
-      value: tx("按维度信度连续融合", "Reliability-weighted fusion"),
-      note: CATS.map((c) => `${catLabel(c)} ${pct(categories[c].weight)}`).join(" · "),
+      title: tx("等权合成", "Equal Combine"),
+      value: tx("六维等权 · EB 收缩", "Equal 1/6 · EB Shrinkage"),
+      note: tx(
+        `默认六维完全等权（各 1/6），各维按经验贝叶斯信度 τ₀²/(τ₀²+SE²)（数据自动估得 τ₀=${rules.reliability_tau ?? 5.5}）连续融合`,
+        `Strictly equal 1/6 weights across all 6 dimensions, blended by Empirical Bayes reliability τ₀²/(τ₀²+SE²) with data-estimated τ₀=${rules.reliability_tau ?? 5.5}`
+      ),
     },
     {
       title: tx("排名", "Rank"),
-      value: tx(`${summary.ranked_models} 个模型同榜排名`, `${summary.ranked_models} models on one board`),
+      value: tx(`${summary.ranked_models} 个模型严格按分排`, `${summary.ranked_models} models ranked strictly`),
       note: tx(
-        `已测维度不到权重 ${pct(rules.min_coverage)} 的 ${summary.ranked_models - summary.complete_models} 个标为"数据不全"；各维按统计信度 τ₀²/(τ₀²+SE²) 连续融合实测与 ${summary.complete_models} 个完整模型的跨维度基线（缺测自然退化为 0 信度）`,
-        `${summary.ranked_models - summary.complete_models} models measured on < ${pct(rules.min_coverage)} of the weights are flagged incomplete; each dimension blends its measurement with a baseline fitted on ${summary.complete_models} complete models via reliability τ₀²/(τ₀²+SE²)`
+        `取消 2 分冒泡保护，严格按综合估分排名；已测维度不到 ${pct(rules.min_coverage)}（等权下 < 4 维）的 ${summary.ranked_models - summary.complete_models} 个标为"数据不全"`,
+        `No 2-pt bubble guard — ranked strictly by score; ${summary.ranked_models - summary.complete_models} models below ${pct(rules.min_coverage)} coverage (< 4 dims under equal weights) are flagged incomplete`
       ),
     },
   ];
@@ -82,7 +84,7 @@ export function ScoringFlow({ snapshot }: ScoringFlowProps) {
     () => Object.fromEntries(CATS.map((c) => [c, categories[c].weight])) as Record<CategoryId, number>,
     [categories]
   );
-  const tau0 = rules.reliability_tau ?? 6.5;
+  const tau0 = rules.reliability_tau ?? 5.5;
   const estimates = useMemo(
     () => estimateOverall(snapshot.models, weights, rules.min_coverage, tau0),
     [snapshot.models, weights, rules.min_coverage, tau0]
@@ -91,7 +93,7 @@ export function ScoringFlow({ snapshot }: ScoringFlowProps) {
   const missing = CATS.filter((c) => model.category_scores[c] === null);
   const coverage = est.coverage;
   const signed = (v: number, digits = 1) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(digits)}`;
-  const maxWeight = Math.max(tw.S, tw.A, tw.B);
+  const maxWeight = Math.max(1.0, tw.S, tw.A, tw.B);
   // 没进综合分的维度：区分"没测"和"测了但不可比"
   const missingLabels = missing.map(
     (c) => `${catLabel(c)}${model.incomparable_categories?.includes(c) ? tx("（不可比）", " (not comparable)") : ""}`
@@ -168,12 +170,12 @@ export function ScoringFlow({ snapshot }: ScoringFlowProps) {
           </label>
         </div>
 
-        {/* 第 1 步：每条成绩的权重 */}
+        {/* 第 1 步：每条成绩的客观权重 */}
         <div className="space-y-2">
           <div className="text-xs font-medium text-[var(--color-foreground)]">
             {tx(
-              "① 每条成绩的权重 = 档位 × 来源 × 新鲜度（同题集子榜再拆分、单一来源占比再封顶）",
-              "① Each result's weight = tier × provenance × freshness (then shared-question split and per-source cap)"
+              "① 每条成绩的有效权重 = 来源权重（实测 ×1.0 / 自报 ×0.5）经同题拆分、单源封顶与抽样标准误衰减（无人工档位/日历主观倍权）",
+              "① Effective weight = provenance (×1.0 measured / ×0.5 self-reported) after overlap split, family cap & stderr attenuation (zero manual tier/age knobs)"
             )}
           </div>
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
@@ -205,10 +207,10 @@ export function ScoringFlow({ snapshot }: ScoringFlowProps) {
                     <div className="space-y-1.5">
                       {reps.map(([bid, rep]) => {
                         const meta = benchmarks[bid];
-                        const product = meta.base_weight * (sw[rep.source_type] ?? 1) * meta.freshness_factor;
-                        const w = rep.weight ?? product;
-                        const adjusted = Math.abs(w - product) > 0.005;
-                        const formula = `${meta.tier} ×${meta.base_weight.toFixed(2)} × ${sourceLabel(rep.source_type)} ×${(sw[rep.source_type] ?? 1).toFixed(2)} × ${tx("新鲜度", "freshness")} ×${meta.freshness_factor.toFixed(2)} = ${product.toFixed(2)}${adjusted ? tx(` → 拆分/封顶后 ${w.toFixed(2)}`, ` → after split/cap ${w.toFixed(2)}`) : ""}`;
+                        const srcW = sw[rep.source_type] ?? 1;
+                        const w = rep.weight ?? srcW;
+                        const adjusted = Math.abs(w - srcW) > 0.005;
+                        const formula = `${sourceLabel(rep.source_type)} ×${srcW.toFixed(2)}${adjusted ? tx(` → 经同题拆分/单源封顶/stderr 衰减后 ×${w.toFixed(2)}`, ` → after overlap split / cap / stderr attenuation: ×${w.toFixed(2)}`) : ""}`;
                         return (
                           <div key={bid} className="grid grid-cols-12 items-center gap-2 text-[11px]" title={formula}>
                             <span className="col-span-5 truncate text-[var(--color-foreground)]">
@@ -324,8 +326,8 @@ export function ScoringFlow({ snapshot }: ScoringFlowProps) {
           </div>
           <p className="text-[11px] leading-relaxed text-[var(--color-muted-foreground)]">
             {tx(
-              `为什么按信度 r = τ₀² / (τ₀² + SE²)（τ₀ = ${tau0}）连续融合：单维榜单完全保留各维原始分数不变；但在合成综合分时，测了多项核心大榜、误差极小（SE ≈ 2）的维度信度达 90%+，几乎全按实测算；而只测了 1 个极高噪声微基准（如单测 Tinybird SQL，SE ≈ 17，r ≈ 13%）的维度只占它应有的小部分权重，剩余权重与完全缺测（r = 0%）采用同一套跨维度基线直线估算，彻底消除了“多测一个低精度小榜反而比交白卷倒扣 2–4 分”的断崖。`,
-              `Why blend by reliability r = τ₀² / (τ₀² + SE²) (τ₀ = ${tau0}): single-dimension boards keep raw dimension scores untouched, while Overall weights each dimension's direct score by its measurement reliability. Well-measured dimensions (SE ≈ 2) get >90% direct weight, whereas noisy single-benchmark dimensions (e.g. Tinybird-only SQL with SE ≈ 17, r ≈ 13%) smoothly fall back toward the same cross-dimension baseline used for untested dimensions (r = 0%), eliminating the cliff where taking a noisy micro-benchmark hurt more than leaving it untested.`
+              `为什么按经验贝叶斯信度 r = τ₀² / (τ₀² + SE²)（数据自动估得 τ₀ = ${tau0}）连续融合：单维榜单完全保留各维原始分数不变；但在合成综合分时，测了多项核心大榜、误差极小（SE ≈ 2）的维度信度接近 90%，几乎全按实测算；而只测了 1 个极高噪声微基准（如单测 Tinybird SQL，SE ≈ 15，r ≈ 12%）的维度只占它应有的小部分权重，剩余权重与完全缺测（r = 0%）采用同一套跨维度基线直线收缩，彻底消除了“多测一个低精度小榜反而比交白卷倒扣 2–4 分”的断崖。`,
+              `Why blend by Empirical Bayes reliability r = τ₀² / (τ₀² + SE²) (data-estimated τ₀ = ${tau0}): single-dimension boards keep raw dimension scores untouched, while Overall weights each dimension's direct score by its measurement reliability. Well-measured dimensions (SE ≈ 2) get ~90% direct weight, whereas noisy single-benchmark dimensions (e.g. Tinybird-only SQL with SE ≈ 15, r ≈ 12%) smoothly shrink toward the same cross-dimension baseline used for untested dimensions (r = 0%), eliminating the cliff where taking a noisy micro-benchmark hurt more than leaving it untested.`
             )}
           </p>
         </div>

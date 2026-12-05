@@ -28,8 +28,15 @@ export function ParetoView({ snapshot, weights, onSelectModel }: ParetoViewProps
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const ranked = useMemo(
-    () => recomputeRankings(snapshot.models, weights, "overall", snapshot.rules.min_coverage),
-    [snapshot.models, snapshot.rules.min_coverage, weights]
+    () =>
+      recomputeRankings(
+        snapshot.models,
+        weights,
+        "overall",
+        snapshot.rules.min_coverage,
+        snapshot.rules.reliability_tau
+      ),
+    [snapshot.models, snapshot.rules.min_coverage, snapshot.rules.reliability_tau, weights]
   );
 
   const points = useMemo(() => {

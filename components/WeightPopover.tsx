@@ -3,7 +3,7 @@
 import NumberFlow from "@number-flow/react";
 import { RotateCcw } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import { DEFAULT_WEIGHTS } from "@/lib/scoring";
+import { DEFAULT_WEIGHTS, WEIGHT_PRESETS } from "@/lib/scoring";
 import type { CategoryId } from "@/lib/types";
 
 interface WeightPopoverProps {
@@ -16,6 +16,11 @@ export function WeightPopover({ weights, onChange }: WeightPopoverProps) {
   const categories = Object.keys(DEFAULT_WEIGHTS) as CategoryId[];
   const sum = categories.reduce((acc, c) => acc + weights[c], 0) || 1;
 
+  const isPresetActive = (presetWeights: Record<CategoryId, number>) => {
+    const pSum = categories.reduce((acc, c) => acc + presetWeights[c], 0) || 1;
+    return categories.every((c) => Math.abs(weights[c] / sum - presetWeights[c] / pSum) < 0.005);
+  };
+
   return (
     <div className="blk p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -25,19 +30,33 @@ export function WeightPopover({ weights, onChange }: WeightPopoverProps) {
           </h4>
           <p className="text-xs text-[var(--color-muted-foreground)]">
             {tx(
-              "根据业务偏好调整比例（例如把数据库 SQL 或架构重构调高），系统自动按比例归一化。",
-              "Adjust dimension emphasis to fit your stack; ratios normalize to 100% automatically."
+              "默认采用完全客观的六维等权（各 1/6）；你也可以一键切换预设或拖拽滑块按业务偏好实时重排。",
+              "Defaults to equal 1/6 weights across all 6 dimensions; switch presets or drag sliders to emphasize your stack."
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => onChange({ ...DEFAULT_WEIGHTS })}
-          className="btn sm"
-        >
-          <RotateCcw className="h-3 w-3" />
-          {tx("恢复默认", "Reset")}
-        </button>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {WEIGHT_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={isPresetActive(preset.weights)}
+              onClick={() => onChange({ ...preset.weights })}
+              className="chip"
+            >
+              {tx(preset.zh, preset.en)}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => onChange({ ...DEFAULT_WEIGHTS })}
+            className="btn sm"
+          >
+            <RotateCcw className="h-3 w-3" />
+            {tx("恢复等权", "Reset")}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
