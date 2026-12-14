@@ -59,7 +59,6 @@ const KEY_SHARED_BENCHMARKS = [
   "vals_ioi",
   "cwe_bench_v2",
   "cwe_bench_aa",
-  "cybergym_e2e_aa",
   "deepsecbench_aa",
   "vals_srebench",
   "autobaxbench_hard",

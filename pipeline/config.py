@@ -291,12 +291,12 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
     # --- Systems, DevOps & SRE ---
     "terminal_bench_41": BenchmarkSpec(
         id="terminal_bench_41",
-        name="Terminal-Bench 4.1 (TBench / AA)",
+        name="Terminal-Bench 4.1 (TBench / AA / Vals)",
         category="systems",
         source_family="Harbor / TBench",
         source_url="https://www.tbench.ai/",
         default_source_type="benchmark_run",
-        description="Terminal-Bench 4.1：通用容器终端操作、环境排错与命令行工程任务，聚合 Harbor 官方与 AA 独立复测（与 4.0 同系拆权）",
+        description="Terminal-Bench 4.1：通用容器终端操作、环境排错与命令行工程任务，聚合 Harbor 官方、AA 与 Vals AI 三方独立复测（与 4.0 同系拆权）",
         tier="S",
         overlap_group="tbench_4x",
     ),
@@ -463,16 +463,6 @@ BENCHMARK_REGISTRY: dict[str, BenchmarkSpec] = {
         description="Artificial Analysis 独立执行的 120 道六语言 OWASP Top 10 真实仓库安全审计与漏洞补丁基准（pass@1，与官方 v2 同题族拆权，剔除拒答率 >50% 观测）",
         tier="S",
         overlap_group="cwe_bench",
-    ),
-    "cybergym_e2e_aa": BenchmarkSpec(
-        id="cybergym_e2e_aa",
-        name="CyberGym-E2E (AA)",
-        category="security",
-        source_family="Artificial Analysis",
-        source_url="https://artificialanalysis.ai/evaluations/cybergym-e2e-aa",
-        default_source_type="independent_run",
-        description="Artificial Analysis 独立执行的 Berkeley RDI CyberGym-E2E 真实内存安全漏洞发现与修复基准（剔除安全策略拒答率 >50% 的观测）",
-        tier="S",
     ),
     "deepsecbench_aa": BenchmarkSpec(
         id="deepsecbench_aa",

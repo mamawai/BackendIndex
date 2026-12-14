@@ -30,7 +30,6 @@ from fetchers import (
     fetch_cwe_bench_aa,
     fetch_cwe_bench_v2,
     fetch_cybergym,
-    fetch_cybergym_e2e_aa,
     fetch_deepsecbench_aa,
     fetch_deepswe,
     fetch_epoch_archive,
@@ -223,7 +222,6 @@ def run_pipeline(refresh: bool = False, offline: bool = False) -> Path:
     ingest_aa("frontiercode_2_aa", lambda: fetch_frontiercode_2_aa(norm, refresh=refresh, pool=aa_pool))
     ingest_aa("terminal_bench_40_aa", lambda: fetch_terminal_bench_40_aa(norm, refresh=refresh, pool=aa_pool))
     ingest_aa("terminal_bench_41_aa", lambda: fetch_terminal_bench_41_aa(norm, refresh=refresh, pool=aa_pool))
-    ingest_aa("cybergym_e2e_aa", lambda: fetch_cybergym_e2e_aa(norm, refresh=refresh, pool=aa_pool))
 
     generated = datetime.now(timezone.utc)
     print(f"\nTotal raw observations collected: {len(all_obs)}")

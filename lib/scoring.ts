@@ -586,7 +586,6 @@ export const BENCHMARK_SHORT_NAMES: Record<string, string> = {
   aa_engineering: "AA Eng",
   cwe_bench_v2: "CWE-bench v2",
   cwe_bench_aa: "CWE-Bench (AA)",
-  cybergym_e2e_aa: "CyberGym E2E",
   deepsecbench_aa: "DeepsecBench",
   vals_srebench: "Vals RevEng",
   cybergym: "CyberGym",

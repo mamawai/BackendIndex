@@ -31,22 +31,31 @@ OFFLINE_CACHE_ONLY = False
 
 
 def cached_get(url: str, refresh: bool = False, binary: bool = False) -> bytes:
-    """Fetch URL with local disk cache; fall back to stale cache if offline and not forcing refresh."""
+    """Fetch URL with local disk cache and transient retries; fall back to stale cache if offline."""
     digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
     ext = ".bin" if binary else ".txt"
     cache_path = CACHE_DIR / f"{digest}{ext}"
     if not refresh and cache_path.exists():
         if OFFLINE_CACHE_ONLY or (time.time() - cache_path.stat().st_mtime) < DEFAULT_TTL_SEC:
             return cache_path.read_bytes()
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=30)
-        resp.raise_for_status()
-        cache_path.write_bytes(resp.content)
-        return resp.content
-    except requests.RequestException:
-        if not refresh and cache_path.exists():
-            return cache_path.read_bytes()
-        raise
+    last_exc: requests.RequestException | None = None
+    for attempt in range(3):
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=30)
+            resp.raise_for_status()
+            cache_path.write_bytes(resp.content)
+            return resp.content
+        except requests.RequestException as exc:
+            last_exc = exc
+            status = exc.response.status_code if exc.response is not None else None
+            if attempt < 2 and (status is None or status >= 500 or status == 429):
+                time.sleep(1.0 * (2**attempt))
+                continue
+            break
+    if not refresh and cache_path.exists():
+        return cache_path.read_bytes()
+    assert last_exc is not None
+    raise last_exc
 
 
 def cached_text(url: str, refresh: bool = False) -> str:
@@ -385,12 +394,70 @@ def fetch_epoch_archive(
 
 
 def fetch_tbench(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Parse Terminal-Bench 4.1 SSR table from https://www.tbench.ai/."""
-    html = cached_text("https://www.tbench.ai/", refresh=refresh)
-    soup = BeautifulSoup(html, "html.parser")
-    tables = soup.find_all("table")
+    """Parse Terminal-Bench 4.1 from tbench.ai Next.js RSC JSON rows (with HTML table fallback)."""
+    url = "https://www.tbench.ai/"
+    html = cached_text(url, refresh=refresh)
     obs_list: list[Observation] = []
-    for tbl in tables:
+
+    unesc = html.replace('\\"', '"').replace("\\\\", "\\")
+    rows_m = re.search(r'"rows":\[', unesc)
+    if rows_m:
+        try:
+            rows, _ = json.JSONDecoder().raw_decode(unesc, rows_m.end() - 1)
+        except json.JSONDecodeError:
+            rows = []
+        for r in rows:
+            if not isinstance(r, dict) or r.get("status") not in (None, "display"):
+                continue
+            md = r.get("metadata") or {}
+            mt = r.get("metrics") or {}
+            model_name = ((md.get("model_display") or {}).get("label") or "").strip()
+            acc = mt.get("accuracy")
+            if not model_name or not isinstance(acc, (int, float)):
+                continue
+            rate = max(0.0, min(1.0, float(acc) / 100.0 if float(acc) > 1.0 else float(acc)))
+            ci_raw = mt.get("accuracy_ci95_half_width")
+            margin = float(ci_raw) / 100.0 if isinstance(ci_raw, (int, float)) and ci_raw > 0 else None
+            disp = f"{rate * 100:.1f}% ± {margin * 100:.1f}%" if margin is not None else f"{rate * 100:.1f}%"
+            agent = ((md.get("agent_display") or {}).get("label") or "").strip() or None
+            org_hint = ((md.get("model_org") or {}).get("label") or "").strip() or None
+            effort = (md.get("reasoning_effort") or "").strip() or None
+            # metadata.date 是模型发布日期而非评测日期，仅用于新鲜度判断
+            release = normalize_iso_date(md.get("release_date") or md.get("date"))
+            tokens = float(mt["total_tokens"]) if isinstance(mt.get("total_tokens"), (int, float)) else None
+            cost = round(float(mt["total_cost_usd"]), 2) if isinstance(mt.get("total_cost_usd"), (int, float)) else None
+            dur = (
+                round(float(mt["avg_trial_duration_sec"]), 1)
+                if isinstance(mt.get("avg_trial_duration_sec"), (int, float))
+                else None
+            )
+            obs_list.append(
+                make_obs(
+                    norm,
+                    "terminal_bench_41",
+                    model_name,
+                    rate,
+                    disp,
+                    org_hint=org_hint,
+                    harness=agent,
+                    effort=effort,
+                    source_family="Harbor / TBench",
+                    source_type="benchmark_run",
+                    source_url=url,
+                    cost_usd=cost,
+                    cost_unit="per_run",
+                    tokens=tokens,
+                    duration_sec=dur,
+                    margin=round(margin, 4) if margin is not None else None,
+                    extra={"model_release_date": release} if release else None,
+                )
+            )
+        if obs_list:
+            return obs_list
+
+    # HTML <table> 回退（兼容旧版 SSR 表格结构）
+    soup = BeautifulSoup(html, "html.parser")
+    for tbl in soup.find_all("table"):
         trs = tbl.find_all("tr")
         if len(trs) < 15:
             continue
@@ -403,7 +470,6 @@ def fetch_tbench(norm: ModelNormalizer, refresh: bool = False) -> list[Observati
             rate, margin = parse_pct(cols[3])
             if rate is None:
                 continue
-            # 这一列是"模型发布日期"不是评测日期：不当观测日期用，只留给新鲜度判断
             release = normalize_iso_date(cols[4]) if len(cols) > 4 else None
             tokens = parse_tokens(cols[5]) if len(cols) > 5 else None
             cost = parse_cost(cols[6]) if len(cols) > 6 else None
@@ -417,7 +483,7 @@ def fetch_tbench(norm: ModelNormalizer, refresh: bool = False) -> list[Observati
                     harness=agent,
                     source_family="Harbor / TBench",
                     source_type="benchmark_run",
-                    source_url="https://www.tbench.ai/",
+                    source_url=url,
                     cost_usd=cost,
                     cost_unit="per_run",
                     tokens=tokens,
@@ -462,13 +528,14 @@ def fetch_bughunt(norm: ModelNormalizer, refresh: bool = False) -> list[Observat
 
 
 def fetch_vals(norm: ModelNormalizer, refresh: bool = False) -> list[Observation]:
-    """Parse Vals AI SSR HTML tables for SWE-bench, ProgramBench, Code Migration, IOI, SRE Bench, Terminal-Bench 4.0."""
+    """Parse Vals AI SSR HTML tables for SWE-bench, ProgramBench, Code Migration, IOI, SRE Bench, Terminal-Bench 4.0/4.1."""
     pages: list[tuple[str, str, SourceType]] = [
         ("vals_swebench", "https://www.vals.ai/benchmarks/swebench", "independent_run"),
         ("vals_programbench", "https://www.vals.ai/benchmarks/programbench", "independent_run"),
         ("vals_code_migration", "https://www.vals.ai/benchmarks/code-migration-v1-1", "benchmark_run"),
         ("vals_ioi", "https://www.vals.ai/benchmarks/ioi", "benchmark_run"),
         ("vals_srebench", "https://www.vals.ai/benchmarks/srebench", "independent_run"),
+        ("terminal_bench_41", "https://www.vals.ai/benchmarks/terminal-bench-4-1", "independent_run"),
         ("terminal_bench_40", "https://www.vals.ai/benchmarks/terminal-bench-4", "independent_run"),
     ]
     obs_list: list[Observation] = []
@@ -946,14 +1013,34 @@ def fetch_tinybird_sql(norm: ModelNormalizer, refresh: bool = False) -> list[Obs
 
 
 AA_EVAL_PAGES: dict[str, str] = {
-    # itbench-aa 页面仅用于补齐 AA SSR 默认截断池（救回 12 个历史模型的 TBench/FrontierCode 成绩），不采集其指标
-    "itbench_aa_seed": "https://artificialanalysis.ai/evaluations/itbench-aa",
     "cwe_bench_aa": "https://artificialanalysis.ai/evaluations/cwe-bench-aa",
     "deepsecbench_aa": "https://artificialanalysis.ai/evaluations/deepsecbench-aa",
     "frontiercode_2_aa": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
     "terminal_bench_40_aa": "https://artificialanalysis.ai/evaluations/terminalbench-4-0",
     "terminal_bench_41_aa": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-    "cybergym_e2e_aa": "https://artificialanalysis.ai/evaluations/cybergym-e2e-aa",
+}
+
+AA_NAV_URL = "https://artificialanalysis.ai/api/nav"
+AA_LEADERBOARD_URL = "https://artificialanalysis.ai/leaderboards/models"
+AA_CYBER_INDEX_URL = "https://artificialanalysis.ai/evaluations/artificial-analysis-cyber-index"
+
+_AA_PAGE_METRICS: dict[str, tuple[str, str | None]] = {
+    "cwe_bench_aa": ("cweBench", "cweBenchRefusalRate"),
+    "deepsecbench_aa": ("deepsecBench", "deepsecBenchRefusalRate"),
+    "frontiercode_2_aa": ("frontierCode20", None),
+    "terminal_bench_40_aa": ("terminalBench40", None),
+    "terminal_bench_41_aa": ("terminalBench41", None),
+}
+
+_AA_LB_SCORE_MAP: dict[str, str] = {
+    "frontiercode-2-0": "frontierCode20",
+    "terminalbench-4-0": "terminalBench40",
+    "terminalbench-4-1": "terminalBench41",
+}
+
+_AA_CYBER_SCORE_MAP: dict[str, tuple[str, str]] = {
+    "cwe-bench-aa": ("cweBench", "cweBenchRefusalRate"),
+    "deepsecbench-aa": ("deepsecBench", "deepsecBenchRefusalRate"),
 }
 
 
@@ -972,34 +1059,125 @@ def _parse_aa_objects(html: str) -> list[dict[str, Any]]:
     return objs
 
 
+def _parse_aa_leaderboard_objects(html: str) -> list[dict[str, Any]]:
+    """Extract full-catalog model objects (scores map across all evals) from /leaderboards/models."""
+    unesc = html.replace('\\"', '"').replace("\\\\", "\\")
+    dec = json.JSONDecoder()
+    objs: list[dict[str, Any]] = []
+    for m in re.finditer(r'\{"id":"[0-9a-f-]{36}","release":', unesc):
+        try:
+            obj, _ = dec.raw_decode(unesc, m.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and isinstance(obj.get("scores"), dict):
+            objs.append(obj)
+    return objs
+
+
 def load_aa_model_pool(
     refresh: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Fetch all AA evaluation pages and merge per-model JSON objects by UUID.
+    """Fetch and merge AA full-catalog leaderboard, cyber index, release metadata, and per-eval SSR pages.
 
-    Each AA evaluation page only SSR-renders ~27-29 default-selected models, yet each
-    model object carries all of its AA benchmark scores. Merging across pages prevents
-    older models (e.g. GLM-5.3) from dropping out when new releases enter top-N charts.
+    AA evaluation pages now emit only the current page's `score`/`refusalRate` for ~27-31 models,
+    while `/leaderboards/models` carries the full 300+ model catalog for FrontierCode 2.0 and
+    Terminal-Bench 4.0/4.1, `/evaluations/artificial-analysis-cyber-index` extends security coverage,
+    and `/api/nav` provides release dates for all releases. Merging by UUID avoids SSR truncation
+    while keeping deprecated frontier models that appear only on individual eval pages.
     """
     merged: dict[str, dict[str, Any]] = {}
     page_errors: dict[str, str] = {}
+
+    def upsert(oid: str, rec: dict[str, Any]) -> None:
+        if oid not in merged:
+            merged[oid] = dict(rec)
+            return
+        target = merged[oid]
+        for k, v in rec.items():
+            if v is not None and target.get(k) is None:
+                target[k] = v
+
+    # 1. Release dates lookup across all AA releases
+    release_dates: dict[str, str] = {}
+    try:
+        nav = json.loads(cached_text(AA_NAV_URL, refresh=refresh))
+        for rel in nav.get("releases") or []:
+            if isinstance(rel, dict) and rel.get("slug") and rel.get("releaseDate"):
+                release_dates[rel["slug"]] = rel["releaseDate"]
+    except Exception as exc:  # noqa: BLE001
+        page_errors["aa_nav"] = str(exc)
+
+    # 2. Full 300+ model catalog from /leaderboards/models (eliminates per-page SSR truncation)
+    try:
+        lb_html = cached_text(AA_LEADERBOARD_URL, refresh=refresh)
+        for obj in _parse_aa_leaderboard_objects(lb_html):
+            oid = obj.get("id")
+            if not isinstance(oid, str):
+                continue
+            rel = obj.get("release") or {}
+            rel_slug = rel.get("slug") if isinstance(rel, dict) else None
+            rec: dict[str, Any] = {
+                "id": oid,
+                "name": obj.get("name"),
+                "shortName": obj.get("shortName"),
+                "slug": rel_slug,
+                "release": rel if isinstance(rel, dict) else None,
+                "releaseDate": release_dates.get(rel_slug) if rel_slug else None,
+                "creator": {"name": obj.get("modelCreatorName")} if obj.get("modelCreatorName") else None,
+            }
+            scores = obj["scores"]
+            for slug_k, dst_k in _AA_LB_SCORE_MAP.items():
+                if isinstance(scores.get(slug_k), (int, float)):
+                    rec[dst_k] = scores[slug_k]
+            upsert(oid, rec)
+    except Exception as exc:  # noqa: BLE001
+        page_errors["aa_leaderboards"] = str(exc)
+
+    # 3. Cyber index page for additional security coverage (scoreByEvaluation / refusalRateByEvaluation)
+    try:
+        cyber_html = cached_text(AA_CYBER_INDEX_URL, refresh=refresh)
+        for obj in _parse_aa_objects(cyber_html):
+            oid = obj.get("id")
+            sbe = obj.get("scoreByEvaluation")
+            if not isinstance(oid, str) or not isinstance(sbe, dict):
+                continue
+            rbe = obj.get("refusalRateByEvaluation") or {}
+            rec = dict(obj)
+            for ev_slug, (sc_k, ref_k) in _AA_CYBER_SCORE_MAP.items():
+                if isinstance(sbe.get(ev_slug), (int, float)):
+                    rec[sc_k] = sbe[ev_slug]
+                if isinstance(rbe.get(ev_slug), (int, float)):
+                    rec[ref_k] = rbe[ev_slug]
+            upsert(oid, rec)
+    except Exception as exc:  # noqa: BLE001
+        page_errors["aa_cyber_index"] = str(exc)
+
+    # 4. Individual evaluation pages (maps new `score`/`refusalRate` schema & rescues deprecated models)
     for page_key, url in AA_EVAL_PAGES.items():
         try:
             html = cached_text(url, refresh=refresh)
         except Exception as exc:  # noqa: BLE001
             page_errors[page_key] = str(exc)
             continue
+        metric_pair = _AA_PAGE_METRICS.get(page_key)
         for obj in _parse_aa_objects(html):
             oid = obj.get("id")
-            if not isinstance(oid, str):
+            if not isinstance(oid, str) or not (obj.get("shortName") or obj.get("name")):
                 continue
-            if oid not in merged:
-                merged[oid] = dict(obj)
-            else:
-                target = merged[oid]
-                for k, v in obj.items():
-                    if v is not None and target.get(k) is None:
-                        target[k] = v
+            rec = dict(obj)
+            if metric_pair:
+                sc_k, ref_k = metric_pair
+                if isinstance(obj.get("score"), (int, float)) and rec.get(sc_k) is None:
+                    rec[sc_k] = obj["score"]
+                if ref_k and isinstance(obj.get("refusalRate"), (int, float)) and rec.get(ref_k) is None:
+                    rec[ref_k] = obj["refusalRate"]
+            if not rec.get("releaseDate"):
+                rel = rec.get("release") or {}
+                rel_slug = (rel.get("slug") if isinstance(rel, dict) else None) or rec.get("slug")
+                if isinstance(rel_slug, str) and rel_slug in release_dates:
+                    rec["releaseDate"] = release_dates[rel_slug]
+            upsert(oid, rec)
+
     return list(merged.values()), page_errors
 
 
@@ -1180,22 +1358,6 @@ def fetch_terminal_bench_41_aa(
         "terminalBench41",
         refresh=refresh,
         pool=pool,
-    )
-
-
-def fetch_cybergym_e2e_aa(
-    norm: ModelNormalizer, refresh: bool = False, *, pool: list[dict[str, Any]] | None = None
-) -> list[Observation]:
-    """Fetch Artificial Analysis independent run of Berkeley RDI CyberGym-E2E defensive vulnerability fixing."""
-    return _fetch_aa_evaluation(
-        norm,
-        "cybergym_e2e_aa",
-        AA_EVAL_PAGES["cybergym_e2e_aa"],
-        "cybergymE2e",
-        refresh=refresh,
-        pool=pool,
-        harness="Stirrup",
-        refusal_key="cybergymE2eRefusalRate",
     )
 
 

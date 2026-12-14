@@ -77,6 +77,8 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "claude-3-5-sonnet": ("claude-3-5-sonnet", "Claude 3.5 Sonnet", "Anthropic"),
     "claude-sonnet-3-5": ("claude-3-5-sonnet", "Claude 3.5 Sonnet", "Anthropic"),
     "claude-3-opus": ("claude-3-opus", "Claude 3 Opus", "Anthropic"),
+    "gpt-6-3-astra": ("gpt-6-3-astra", "GPT-6.3 Astra", "OpenAI"),
+    "gpt-6-3-astra-pro": ("gpt-6-3-astra-pro", "GPT-6.3 Astra Pro", "OpenAI"),
     "gpt-6-2-astra": ("gpt-6-2-astra", "GPT-6.2 Astra", "OpenAI"),
     "gpt-6-2-astra-pro": ("gpt-6-2-astra-pro", "GPT-6.2 Astra Pro", "OpenAI"),
     "gpt-6-2-sol": ("gpt-6-2-sol", "GPT-6.2 Sol", "OpenAI"),
@@ -180,8 +182,10 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "qwen3-5-397b-a17b": ("qwen3-5-397b", "Qwen3.5 397B", "Alibaba"),
     "mistral-large-4-0": ("mistral-large-4", "Mistral Large 4", "Mistral AI"),
     "hy4-preview": ("hy4-preview", "Hy4 preview", "Tencent"),
-    # AA 写作 "Tencent Hy4"，Vals/OpenRouter 写作 "Hy4"；注意与独立预发布版 hy4-preview 区分
+    # AA 写作 "Tencent Hy4" / "Tencent Hy4 Flash"，Vals/OpenRouter 写作 "Hy4" / "Hy4 Flash"；注意与独立预发布版 hy4-preview 区分
     "tencent-hy4": ("hy4", "Hy4", "Tencent"),
+    "tencent-hy4-flash": ("hy4-flash", "Hy4 Flash", "Tencent"),
+    "hy4-flash": ("hy4-flash", "Hy4 Flash", "Tencent"),
     "muse-wonder": ("muse-wonder-1-0", "Muse Wonder 1.0", "Meta"),
     "muse-wonder-1-0": ("muse-wonder-1-0", "Muse Wonder 1.0", "Meta"),
     "wonder": ("muse-wonder-1-0", "Muse Wonder 1.0", "Meta"),
@@ -189,6 +193,10 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "muse-wonder-full-1-0": ("muse-wonder-full", "Muse Wonder Full", "Meta"),
     "wonder-full": ("muse-wonder-full", "Muse Wonder Full", "Meta"),
     "muse-ember": ("muse-ember-1-0", "Muse Ember 1.0", "Meta"),
+    "muse-ember-1-1": ("muse-ember-1-1", "Muse Ember 1.1", "Meta"),
+    # AA 写作 "Muse Glimmer" (30B)，OpenRouter/Tinybird/BenchLM 写作 "Muse Glimmer 30B"
+    "muse-glimmer": ("muse-glimmer-30b", "Muse Glimmer 30B", "Meta"),
+    "muse-glimmer-30b": ("muse-glimmer-30b", "Muse Glimmer 30B", "Meta"),
     "inkling-small-2": ("inkling-2-small", "Inkling 2 Small", "Thinking Machines"),
     "inkling-2-small": ("inkling-2-small", "Inkling 2 Small", "Thinking Machines"),
     "swe-1-6": ("swe-1-6", "SWE-1.6", "Cognition"),
@@ -207,16 +215,18 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     # OpenRouter/BenchLM 写作 Beam 1.0 501B-A23B（挂同一 AA 指数），Vals/AA 写作 Beam 1.0
     "beam-1-0": ("beam-1-0", "Beam 1.0", "Reflection AI"),
     "beam-1-0-501b-a23b": ("beam-1-0", "Beam 1.0", "Reflection AI"),
+    # BenchLM 写作 Nemotron 3.5 Super VL 120B A12B，OpenRouter/AA 写作 Nemotron 3.5 Super VL
+    "nemotron-3-5-super-vl-120b-a12b": ("nemotron-3-5-super-vl", "Nemotron 3.5 Super VL", "NVIDIA"),
 }
 
 EFFORT_PATTERN = re.compile(
-    r"(?:\s*\(\s*(xhigh|high|medium|low|max|minimal|none|pro|promax|thinking|reasoning|ultra|unknown)\s*\)"
+    r"(?:\s*\(\s*(xhigh|high|medium|low|max|minimal|none|pro|promax|persistent|thinking|reasoning|non-reasoning|ultra|unknown)\s*\)"
     r"|\s*\(\s*((?:\d+k|no)\s+thinking)\s*\)"
-    r"|\s*\[\s*(xhigh|high|medium|low|max|minimal|none|thinking|reasoning|ultra)\s*\]"
-    r"|,\s*(xhigh|high|medium|low|max|minimal|none|promax|ultra|unknown)"
-    r"|_(xhigh|high|medium|low|max|minimal|none|promax|ultra|unknown)"
-    r"|-(xhigh|high|medium|low|max)(?=$|-)"
-    r"|(?<=\))\s+(xhigh|high|medium|low|max|minimal|none)"
+    r"|\s*\[\s*(xhigh|high|medium|low|max|minimal|none|persistent|thinking|reasoning|non-reasoning|ultra)\s*\]"
+    r"|,\s*(xhigh|high|medium|low|max|minimal|none|promax|persistent|ultra|unknown)"
+    r"|_(xhigh|high|medium|low|max|minimal|none|promax|persistent|ultra|unknown)"
+    r"|-(xhigh|high|medium|low|max|persistent)(?=$|-)"
+    r"|(?<=\))\s+(xhigh|high|medium|low|max|minimal|none|persistent)"
     r"|\s*-\s*thinking(?:-\d+k)?)$",
     re.IGNORECASE,
 )
@@ -290,6 +300,7 @@ EFFORT_CANON: dict[str, str] = {
     "x-high": "xhigh",
     "x high": "xhigh",
     "no thinking": "none",
+    "non-reasoning": "none",
 }
 
 
@@ -369,6 +380,8 @@ def infer_organization(name: str, fallback: str | None = None) -> str:
 def slugify(text: str) -> str:
     """Normalize text to a lowercase hyphenated slug."""
     s = text.lower().strip()
+    # 保留紧跟在字母数字后的 '+'（如 Command A+ -> command-a-plus），避免与基础版碰撞，同时不影响带空格的 'Agent + Model'
+    s = re.sub(r"(?<=[a-z0-9])\+(?=$|[\s)])", "-plus", s)
     s = s.replace(".", "-")
     s = re.sub(r"[^a-z0-9]+", "-", s)
     return s.strip("-")
