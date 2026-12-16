@@ -129,6 +129,11 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "grok-4": ("grok-4", "Grok 4", "xAI"),
     "deepseek-v4-pro": ("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek"),
     "deepseek-v4-1-flash": ("deepseek-v4-1-flash", "DeepSeek V4.1 Flash", "DeepSeek"),
+    # 1017 / 1214 均为独立发布的新版本（含 OpenRouter canonical_slug 的 8 位日期写法），避免被日期尾缀剥离并入原版
+    "deepseek-v4-1-flash-1017": ("deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017", "DeepSeek"),
+    "deepseek-v4-1-flash-20261017": ("deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017", "DeepSeek"),
+    "deepseek-v4-1-flash-1214": ("deepseek-v4-1-flash-1214", "DeepSeek V4.1 Flash 1214", "DeepSeek"),
+    "deepseek-v4-1-flash-20261214": ("deepseek-v4-1-flash-1214", "DeepSeek V4.1 Flash 1214", "DeepSeek"),
     "deepseek-v3-2": ("deepseek-v3-2", "DeepSeek V3.2", "DeepSeek"),
     "glm-5-4": ("glm-5-4", "GLM-5.4", "Z.ai"),
     "glm-5-3": ("glm-5-3", "GLM-5.3", "Z.ai"),
@@ -206,6 +211,8 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "swe-2-1": ("swe-2-1", "SWE-2.1", "Cognition"),
     "ergo-1-0": ("amazon-ergo", "Amazon Ergo", "Amazon"),
     "amazon-ergo": ("amazon-ergo", "Amazon Ergo", "Amazon"),
+    # Harbor TBench 4.1 与 CWE-bench v2 写作 "Amazon Ergo 1.0"，需与 OpenRouter/AA/Vals 的 Amazon Ergo 归并
+    "amazon-ergo-1-0": ("amazon-ergo", "Amazon Ergo", "Amazon"),
     "gpt-6-sol-daybreak-blue": ("gpt-6-sol-daybreak-blue", "GPT-6 Sol (Daybreak Blue)", "OpenAI"),
     "gpt-6-sol-daybreak-blue-max": ("gpt-6-sol-daybreak-blue", "GPT-6 Sol (Daybreak Blue)", "OpenAI"),
     "daybreak-blue": ("gpt-6-sol-daybreak-blue", "GPT-6 Sol (Daybreak Blue)", "OpenAI"),
@@ -327,8 +334,8 @@ def normalize_effort(effort: str | None) -> str | None:
     if not effort or not effort.strip():
         return None
     low = re.sub(r"\s+", " ", effort.strip().lower())
-    # 上游写"unknown"等于没给档位
-    if low in ("unknown", "n/a", "-"):
+    # 上游写"unknown"或 Next.js RSC 占位符 "$undefined" 等于没给档位
+    if low in ("unknown", "n/a", "-", "$undefined", "undefined", "null"):
         return None
     return EFFORT_CANON.get(low, low)
 
@@ -434,7 +441,7 @@ class ModelNormalizer:
         """Register OpenRouter model names & slugs to enrich alias lookup."""
         for m in models:
             mid = m.get("id", "")
-            if ":batch" in mid or ":free" in mid or ":extended" in mid or ":thinking" in mid:
+            if any(tag in mid for tag in (":batch", ":free", ":extended", ":thinking", ":tee")):
                 continue
             raw_name = m.get("name", "")
             if ":" in raw_name:

@@ -206,7 +206,7 @@ def fetch_openrouter_and_aa(
 
     for m in models:
         mid = m.get("id", "")
-        if any(tag in mid for tag in (":batch", ":free", ":extended")):
+        if any(tag in mid for tag in (":batch", ":free", ":extended", ":tee")):
             continue
         raw_name = m.get("name", mid)
         org_part, model_part = (
@@ -958,7 +958,7 @@ def fetch_tinybird_sql(norm: ModelNormalizer, refresh: bool = False) -> list[Obs
             or "switchyard" in mod_low
             or "pareto" in mod_low
             or "-latest" in mod_low
-            or mod_low.endswith((":free", ":beta", ":extended"))
+            or mod_low.endswith((":free", ":beta", ":extended", ":tee"))
             or total_q <= 0
             or succ_q < 0.5 * total_q
             # eval.ts defaults exactnessScore=0 when validationMap lacks a record despite successful queries
@@ -1223,7 +1223,7 @@ def _fetch_aa_evaluation(
             aa_effort = (raw_effort.get("slug") or raw_effort.get("label") or "").strip().lower() or None
         else:
             aa_effort = str(raw_effort).strip().lower() if raw_effort is not None else None
-        if aa_effort in ("none", "default", "unknown"):
+        if aa_effort in ("none", "default", "unknown", "$undefined", "undefined", "null"):
             aa_effort = None
 
         rate = max(0.0, min(1.0, float(raw_val)))
