@@ -1,434 +1,277 @@
-"""Orchestrator: fetch all live backend benchmarks, calibrate via 2PL IRT, emit snapshot.json."""
+"""Orchestrator: fetch every benchmark source, keep current models and live tests, score them, emit data/snapshot.json."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import re
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
+import fetchers
 from config import (
     BENCHMARK_REGISTRY,
     CATEGORY_META,
     CATEGORY_WEIGHTS,
-    FRESH_DAYS,
-    SOURCE_TYPE_WEIGHTS,
-    STALE_DAYS,
-    STALE_FACTOR,
-    TIER_WEIGHTS,
-    freshness_factor,
+    LEFT_OUT,
+    MAX_MODEL_AGE_DAYS,
+    MAX_TEST_AGE_DAYS,
+    PENDING_DAYS,
+    UNAVAILABLE,
+    WEIGHT_SOURCES,
 )
-import fetchers
-from fetchers import (
-    enrich_meta_from_aa_pool,
-    fetch_autobaxbench_hard,
-    fetch_benchlm_supplements,
-    fetch_bird_dii_muscle,
-    fetch_bughunt,
-    fetch_cursorbench,
-    fetch_cwe_bench_aa,
-    fetch_cwe_bench_v2,
-    fetch_cybergym,
-    fetch_deepsecbench_aa,
-    fetch_deepswe,
-    fetch_epoch_archive,
-    fetch_frontiercode_2,
-    fetch_frontiercode_2_aa,
-    fetch_frontierswe,
-    fetch_gso,
-    fetch_inferencebench,
-    fetch_livesqlbench,
-    fetch_openrouter_and_aa,
-    fetch_scale_sql,
-    fetch_tbench,
-    fetch_terminal_bench_40_aa,
-    fetch_terminal_bench_41_aa,
-    fetch_tinybird_sql,
-    fetch_vals,
-    fetch_zhizhi_code_v3,
-    load_aa_model_pool,
-)
-from irt_scorer import MIN_COVERAGE, RELIABILITY_TAU, score_all_models
+from irt_scorer import INDEPENDENT_TYPES, Runs, score_all_models, select_runs, task_set
 from models import ModelMetadata, Observation
-from normalizer import ModelNormalizer, harness_family
+from normalizer import ModelNormalizer
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-
-_DATE_RE = re.compile(r"^(\d{4})-(\d{2})(?:-(\d{2}))?")
+SNAPSHOT_PATH = Path(__file__).resolve().parent.parent / "data" / "snapshot.json"
 
 
-def _parse_day(value: str | None) -> date | None:
-    """ISO 'YYYY-MM-DD' / 'YYYY-MM' to date; month-only values count as the month's last day."""
-    if not value:
-        return None
-    m = _DATE_RE.match(value.strip())
-    if not m:
-        return None
-    year, month = int(m.group(1)), int(m.group(2))
+def parse_day(value: str | None) -> date | None:
     try:
-        if m.group(3):
-            return date(year, month, int(m.group(3)))
-        return date(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1)
+        return date.fromisoformat((value or "")[:10])
     except ValueError:
         return None
 
 
-def compute_freshness(
-    all_obs: list[Observation],
-    meta_map: dict[str, ModelMetadata],
-    as_of: date,
-) -> dict[str, dict]:
-    """Per-benchmark freshness from data: latest evaluation date or latest release of a model on that board."""
-    latest: dict[str, date] = {}
-    archived: set[str] = set()
-    for o in all_obs:
-        if o.is_agent_product:
-            continue
-        if o.extra.get("archived"):
-            archived.add(o.benchmark_id)
-        meta = meta_map.get(o.canonical_model_id)
-        release = (meta.release_date or meta.listed_date) if meta else None
-        # 榜上最近的评测日期，或者榜上最新模型的发布日期，取较新的那个当"最近一次有新动静"
-        for day in (_parse_day(o.date), _parse_day(release), _parse_day(o.extra.get("model_release_date"))):
-            if day and day <= as_of and (o.benchmark_id not in latest or day > latest[o.benchmark_id]):
-                latest[o.benchmark_id] = day
+def collect(refresh: bool) -> tuple[list[Observation], dict[str, ModelMetadata], list[str]]:
+    """Run every fetcher. A test that cannot be read is reported and skipped; without the model lists there is no board."""
+    norm = ModelNormalizer()
+    meta_map = fetchers.fetch_openrouter(norm, refresh=refresh)
+    observations: list[Observation] = []
+    problems: list[str] = []
 
-    out: dict[str, dict] = {}
+    def ingest(name: str, fetch: Callable[[], list[Observation]]) -> None:
+        try:
+            rows = fetch()
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"{name}: {type(exc).__name__}: {exc}"[:200])
+            return
+        observations.extend(rows)
+        if not rows:
+            problems.append(f"{name}: no results")
+
+    # Epoch 排最前：后面各家的模型名要靠它登记的写法来对应
+    ingest("Epoch AI", lambda: fetchers.fetch_epoch_archive(norm, meta_map, refresh=refresh))
+    with ThreadPoolExecutor(8) as threads:
+        jobs = {name: threads.submit(fetch, norm, refresh) for name, fetch in fetchers.OFFICIAL_SOURCES.items()}
+    for name, job in jobs.items():
+        ingest(name, job.result)
+    pool = fetchers.load_aa_model_pool(refresh=refresh)
+    fetchers.enrich_meta_from_aa_pool(norm, meta_map, pool)
+    ingest("Artificial Analysis", lambda: fetchers.fetch_artificial_analysis(norm, pool))
+    return observations, meta_map, problems
+
+
+def release_days(observations: list[Observation], meta_map: dict[str, ModelMetadata]) -> dict[str, date]:
+    """Release day per model: metadata first, then the date printed next to it on a benchmark page."""
+    days: dict[str, date] = {}
+    for o in observations:
+        mid = o.canonical_model_id
+        meta = meta_map.get(mid)
+        day = parse_day(meta.release_date or meta.listed_date) if meta else None
+        day = day or parse_day(o.model_release_date)
+        if day:
+            days.setdefault(mid, day)
+    return days
+
+
+def test_status(observations: list[Observation], released: dict[str, date], today: date) -> dict[str, dict[str, Any]]:
+    """Is each benchmark still alive? Judged by the newest model somebody independent has run on it."""
+    newest: dict[str, tuple[date, str]] = {}
+    seen: set[str] = set()
+    for o in observations:
+        seen.add(o.benchmark_id)
+        day = released.get(o.canonical_model_id)
+        if o.source_type in INDEPENDENT_TYPES and day and day <= today:
+            newest[o.benchmark_id] = max(newest.get(o.benchmark_id, (day, "")), (day, o.display_name))
+    out: dict[str, dict[str, Any]] = {}
     for bid in BENCHMARK_REGISTRY:
-        last = latest.get(bid)
-        age = (as_of - last).days if last else None
-        is_archived = bid in archived
-        if is_archived:
-            status = "archived"
-        elif last is None:
-            status = "unknown"
-        elif age is not None and age <= FRESH_DAYS:
-            status = "current"
+        day, name = newest.get(bid, (None, None))
+        if day is None:
+            status = "claims_only" if bid in seen else "no_data"
         else:
-            status = "aging"
-        out[bid] = {
-            "last_activity": last.isoformat() if last else None,
-            "age_days": age,
-            "factor": freshness_factor(age, is_archived),
-            "status": status,
-        }
+            status = "counted" if (today - day).days <= MAX_TEST_AGE_DAYS else "stale"
+        out[bid] = {"status": status, "newest_model": name, "newest_release": day.isoformat() if day else None}
     return out
 
 
-def _primary_harness(model_obs: list[Observation]) -> str | None:
-    """Harness used on the most distinct benchmarks (ties: more runs, then name)."""
-    benches: dict[str, set[str]] = {}
-    runs: dict[str, int] = {}
-    for o in model_obs:
-        fam = harness_family(o.harness)
-        if not fam:
-            continue
-        benches.setdefault(fam, set()).add(o.benchmark_id)
-        runs[fam] = runs.get(fam, 0) + 1
-    if not benches:
-        return None
-    return min(benches, key=lambda f: (-len(benches[f]), -runs[f], f))
-
-
-def run_pipeline(refresh: bool = False, offline: bool = False) -> Path:
-    fetchers.OFFLINE_CACHE_ONLY = offline
-    norm = ModelNormalizer()
-    meta_map: dict[str, ModelMetadata] = {}
-    all_obs: list[Observation] = []
-    source_stats: dict[str, dict[str, int | str | bool]] = {}
-
-    def ingest(name: str, fn) -> list[Observation]:
-        try:
-            res = fn()
-            if isinstance(res, tuple) and len(res) == 2 and isinstance(res[1], list):
-                info_extra, added = res
-                all_obs.extend(added)
-                stats: dict[str, int | str | bool] = {"status": "ok", "observations": len(added)}
-                if isinstance(info_extra, dict):
-                    for k, v in info_extra.items():
-                        if isinstance(v, (int, str, bool)):
-                            stats[k] = v
-                source_stats[name] = stats
-                return added
-            all_obs.extend(res)
-            source_stats[name] = {"status": "ok", "observations": len(res)}
-            return res
-        except Exception as exc:  # noqa: BLE001
-            source_stats[name] = {"status": "error", "error": str(exc)}
-            return []
-
-    print("1/9 Fetching OpenRouter pricing, context & AA Engineering reference...")
-    meta_map, or_obs = fetch_openrouter_and_aa(norm, refresh=refresh)
-    all_obs.extend(or_obs)
-    source_stats["openrouter_aa"] = {"status": "ok", "observations": len(or_obs), "models_meta": len(meta_map)}
-
-    print("2/9 Fetching authoritative direct tracks (FrontierSWE, FrontierCode 2.0, CursorBench 4.1, DeepSWE v1.1, GSO, CyberGym)...")
-    official_frontierswe = ingest("frontierswe_official", lambda: fetch_frontierswe(norm, refresh=refresh))
-    ingest("frontiercode_2_official", lambda: fetch_frontiercode_2(norm, refresh=refresh))
-    official_cursorbench = ingest("cursorbench_official", lambda: fetch_cursorbench(norm, refresh=refresh))
-    official_deepswe = ingest("deepswe_official", lambda: fetch_deepswe(norm, refresh=refresh))
-    official_gso = ingest("gso_official", lambda: fetch_gso(norm, refresh=refresh))
-    ingest("cybergym_official", lambda: fetch_cybergym(norm, refresh=refresh))
-
-    # Prevent Epoch archive copies from colliding with direct official tracks
-    official_pairs = {
-        (o.canonical_model_id, o.benchmark_id)
-        for o in (*official_frontierswe, *official_cursorbench, *official_deepswe, *official_gso)
-    }
-
-    print("3/9 Fetching Epoch AI benchmark_data.zip (gap-filling historical rows cleanly)...")
-    ingest("epoch_archive", lambda: fetch_epoch_archive(norm, meta_map, official_pairs=official_pairs, refresh=refresh))
-
-    print("4/9 Fetching Terminal-Bench 4.1 & Bug Hunt Bench...")
-    ingest("terminal_bench_41", lambda: fetch_tbench(norm, refresh=refresh))
-    ingest("bug_hunt_bench", lambda: fetch_bughunt(norm, refresh=refresh))
-
-    print("5/9 Fetching Vals AI curated backend tracks...")
-    ingest("vals_ai", lambda: fetch_vals(norm, refresh=refresh))
-
-    print("6/9 Fetching BIRD DII v1.0 Muscle, SCALE SQL & LiveSQLBench...")
-    ingest("bird_dii_muscle", lambda: fetch_bird_dii_muscle(norm, refresh=refresh))
-    ingest("scale_sql", lambda: fetch_scale_sql(norm, refresh=refresh))
-    ingest("livesqlbench", lambda: fetch_livesqlbench(norm, refresh=refresh))
-
-    print("7/9 Fetching Scale SWE-Atlas / SWE-bench Pro / Multilingual / NL2Repo via BenchLM...")
-    ingest("benchlm_supplements", lambda: fetch_benchlm_supplements(norm, refresh=refresh))
-
-    print("8/9 Fetching AutoBaxBench Hard, CWE-bench v2, Tinybird SQL, InferenceBench & Zhizhi Community Ref...")
-    ingest("autobaxbench_hard", lambda: fetch_autobaxbench_hard(norm, refresh=refresh))
-    ingest("cwe_bench_v2", lambda: fetch_cwe_bench_v2(norm, refresh=refresh))
-    ingest("tinybird_sql", lambda: fetch_tinybird_sql(norm, refresh=refresh))
-    ingest("inferencebench", lambda: fetch_inferencebench(norm, refresh=refresh))
-    ingest("zhizhi_community", lambda: fetch_zhizhi_code_v3(norm, refresh=refresh))
-
-    print("9/9 Fetching Artificial Analysis merged independent evaluation pool...")
-    aa_pool, aa_page_errors = load_aa_model_pool(refresh=refresh)
-    enrich_meta_from_aa_pool(norm, meta_map, aa_pool)
-
-    def ingest_aa(name: str, fn) -> list[Observation]:
-        added = ingest(name, fn)
-        if name in aa_page_errors:
-            if not added:
-                source_stats[name] = {"status": "error", "error": aa_page_errors[name]}
-            else:
-                source_stats[name]["page_warning"] = aa_page_errors[name]
-        return added
-
-    ingest_aa("cwe_bench_aa", lambda: fetch_cwe_bench_aa(norm, refresh=refresh, pool=aa_pool))
-    ingest_aa("deepsecbench_aa", lambda: fetch_deepsecbench_aa(norm, refresh=refresh, pool=aa_pool))
-    ingest_aa("frontiercode_2_aa", lambda: fetch_frontiercode_2_aa(norm, refresh=refresh, pool=aa_pool))
-    ingest_aa("terminal_bench_40_aa", lambda: fetch_terminal_bench_40_aa(norm, refresh=refresh, pool=aa_pool))
-    ingest_aa("terminal_bench_41_aa", lambda: fetch_terminal_bench_41_aa(norm, refresh=refresh, pool=aa_pool))
-
-    generated = datetime.now(timezone.utc)
-    print(f"\nTotal raw observations collected: {len(all_obs)}")
-    print("Computing data-driven benchmark freshness...")
-    freshness = compute_freshness(all_obs, meta_map, generated.date())
-    print("Running per-dimension 2PL IRT calibration (marginal ML)...")
-    scored_models, calibrations, cal_stats = score_all_models(
-        all_obs, freshness={bid: f["factor"] for bid, f in freshness.items()}
-    )
-
-    obs_by_model: dict[str, list[Observation]] = {}
-    for obs in all_obs:
-        if not obs.is_agent_product:
-            obs_by_model.setdefault(obs.canonical_model_id, []).append(obs)
-
-    # Representative scores come directly from IRT-fitted pairs so un-fitted items never appear as rep scores
-    rep_scores_by_model: dict[str, dict[str, dict]] = {}
-    for cal in calibrations.values():
-        for (mid, bid), obs in cal.fitted_pairs.items():
-            rep_scores_by_model.setdefault(mid, {})[bid] = {
-                "score": round(obs.raw_score * 100.0, 2),
-                "display": obs.raw_display,
-                "harness": obs.harness,
-                "effort": obs.effort,
-                "source_family": obs.source_family,
-                "source_type": obs.source_type,
-                "date": obs.date,
-                # 这条成绩在拟合里实际用的权重，方法论页的计分示例直接展示它
-                "weight": round(cal.pair_weights.get((mid, bid), 0.0), 3),
+def best_results(runs: Runs, models: set[str]) -> dict[str, dict[str, dict[str, Any]]]:
+    """Per model and benchmark: the run that counts and how close it is to the record."""
+    record: dict[str, float] = {}
+    for (_, bid), o in runs.items():
+        record[bid] = max(record.get(bid, 0.0), o.raw_score)
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for (mid, bid), o in runs.items():
+        if mid in models:
+            out.setdefault(mid, {})[bid] = {
+                "display": o.raw_display,
+                "value": round(o.raw_score * 100.0, 2),
+                "of_record": round(o.raw_score / record[bid], 3),
             }
+    return out
 
-    models_payload = []
-    for mid, score_info in scored_models.items():
-        if not score_info["eligible_overall"]:
+
+def ledger_rows(observations: list[Observation], counted: set[int]) -> list[dict[str, Any]]:
+    """Every raw result of one model, best first inside each benchmark, without exact repeats."""
+    rows, seen = [], set()
+    for o in sorted(observations, key=lambda o: (o.category, o.benchmark_id, -o.raw_score, o.source_family)):
+        key = (o.benchmark_id, o.raw_display, o.source_family, o.harness, o.effort)
+        if key in seen:
             continue
-        m_obs = obs_by_model.get(mid, [])
-        meta = meta_map.get(mid)
-
-        display_name = meta.display_name if meta else m_obs[0].display_name
-        org = meta.organization if meta else m_obs[0].organization
-
-        harnesses = sorted({o.harness for o in m_obs if o.harness})
-
-        # Deduplicate ledger deterministically using normalized numeric score (never formatted string)
-        seen_ledger: set[tuple[str, float, str, str, str]] = set()
-        deduped_obs: list[Observation] = []
-        for o in sorted(
-            m_obs,
-            key=lambda x: (
-                x.category,
-                x.benchmark_id,
-                -(x.extra.get("raw_value", x.raw_score)),
-                0 if x.source_type in ("benchmark_run", "independent_run") else 1,
-                0 if x.date else 1,
-            ),
-        ):
-            metric_key = round(float(o.extra.get("raw_value", o.raw_score)), 3)
-            sig = (o.benchmark_id, metric_key, o.source_family, o.harness or "", o.effort or "")
-            if sig in seen_ledger:
-                continue
-            seen_ledger.add(sig)
-            deduped_obs.append(o)
-
-        ledger = []
-        for o in deduped_obs:
-            spec = BENCHMARK_REGISTRY[o.benchmark_id]
-            entry: dict[str, object] = {
-                "benchmark_id": o.benchmark_id,
-                "benchmark_name": o.benchmark_name,
-                "category": o.category,
-                "score": round(o.raw_score * 100.0, 2) if spec.scored else None,
-                "raw_display": o.raw_display,
-                "source_family": o.source_family,
-                "source_type": o.source_type,
-                "source_url": o.source_url,
+        seen.add(key)
+        rows.append(
+            {
+                "benchmark": o.benchmark_id,
+                "display": o.raw_display,
+                "counted": id(o) in counted,
+                "claim": o.source_type not in INDEPENDENT_TYPES,
+                "source": o.source_family,
+                "url": o.source_url,
                 "harness": o.harness,
                 "effort": o.effort,
                 "date": o.date,
                 "cost_usd": o.cost_usd,
                 "cost_unit": o.cost_unit,
-                "tokens": o.tokens,
-                "margin": round(o.margin * 100.0, 2) if o.margin is not None else None,
             }
-            if "raw_value" in o.extra:
-                entry["raw_value"] = o.extra["raw_value"]
-                entry["raw_unit"] = o.extra.get("raw_unit")
-            if "effort_note" in o.extra:
-                entry["effort_note"] = o.extra["effort_note"]
-            ledger.append(entry)
+        )
+    return rows
 
-        # Keep observation_count strictly consistent with the deduplicated ledger length
-        score_info_synced = {**score_info, "observation_count": len(ledger)}
 
-        models_payload.append(
+def run_pipeline(refresh: bool = False, offline: bool = False) -> Path:
+    fetchers.OFFLINE_CACHE_ONLY = offline
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    raw, meta_map, problems = collect(refresh)
+
+    released = release_days(raw, meta_map)
+    oldest = today - timedelta(days=MAX_MODEL_AGE_DAYS)
+    # 太老的模型直接不要；查不到发布日期的也没法判断新旧，一并不收
+    current = [o for o in raw if not o.is_agent_product and released.get(o.canonical_model_id, date.min) >= oldest]
+    tests = test_status(current, released, today)
+    # 用不上的模型到这里才拿掉：测过它们，照样说明一项测试还活着
+    live = [
+        o
+        for o in current
+        if tests[o.benchmark_id]["status"] == "counted" and o.canonical_model_id not in UNAVAILABLE
+    ]
+
+    print(f"Scoring {len(live)} of {len(raw)} results...")
+    ranked, fitted, validation = score_all_models(live)
+    for bid, t in tests.items():
+        if t["status"] == "counted" and bid not in fitted:
+            t["status"] = "too_few"
+    runs = {k: o for k, o in select_runs(live).items() if k[1] in fitted}
+    results = best_results(runs, set(ranked))
+
+    by_model: dict[str, list[Observation]] = {}
+    for o in current:
+        by_model.setdefault(o.canonical_model_id, []).append(o)
+
+    models = []
+    for mid, score in ranked.items():
+        meta = meta_map.get(mid)
+        first = by_model[mid][0]
+        counted = {id(o) for (m, _), o in runs.items() if m == mid}
+        models.append(
             {
-                **score_info_synced,
-                "display_name": display_name,
-                "organization": org,
-                "is_open_weight": meta.is_open_weight if meta else False,
-                "release_date": meta.release_date if meta else None,
-                "context_length": meta.context_length if meta else None,
-                "prompt_price_per_1m": meta.prompt_price_per_1m if meta else None,
-                "completion_price_per_1m": meta.completion_price_per_1m if meta else None,
-                "cache_read_price_per_1m": meta.cache_read_price_per_1m if meta else None,
-                "blended_price_per_1m": meta.blended_price_per_1m if meta else None,
-                "openrouter_id": meta.openrouter_id if meta else None,
-                "harnesses": harnesses,
-                "primary_harness": _primary_harness(m_obs),
-                "representative_benchmarks": rep_scores_by_model.get(mid, {}),
-                "ledger": ledger,
+                "id": mid,
+                "name": meta.display_name if meta else first.display_name,
+                "lab": meta.organization if meta else first.organization,
+                "released": released[mid].isoformat(),
+                "open_weights": bool(meta and meta.is_open_weight),
+                "context": meta.context_length if meta else None,
+                "price": meta.blended_price_per_1m if meta else None,
+                **score,
+                "results": results[mid],
+                "ledger": ledger_rows(by_model[mid], counted),
             }
         )
 
-    models_payload.sort(key=lambda x: x["rank"])
-    ranked = models_payload
-    # 和本维度主组不连通、因此没参与计分的基准
-    excluded = {b for bs in cal_stats["excluded_benchmarks"].values() for b in bs}
+    # 刚发布、已经有独立成绩、但还没攒够门槛的模型，单独列出来
+    pending = []
+    for mid, rows in by_model.items():
+        tested = any((mid, o.benchmark_id) in runs for o in rows)
+        if mid not in ranked and tested and (today - released[mid]).days <= PENDING_DAYS:
+            meta = meta_map.get(mid)
+            pending.append(
+                {
+                    "name": meta.display_name if meta else rows[0].display_name,
+                    "lab": meta.organization if meta else rows[0].organization,
+                    "released": released[mid].isoformat(),
+                }
+            )
+    pending.sort(key=lambda p: (p["released"], p["name"]), reverse=True)
 
     snapshot = {
-        "generated_at": generated.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "method": "BackendIndex-2PL-IRT-v4",
+        "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "rules": {
-            "min_coverage": round(MIN_COVERAGE, 4),
-            "reliability_tau": cal_stats.get("reliability_tau", RELIABILITY_TAU),
-            "fresh_days": FRESH_DAYS,
-            "stale_days": STALE_DAYS,
-            "stale_factor": STALE_FACTOR,
-            "tier_weights": TIER_WEIGHTS,
-            "source_weights": SOURCE_TYPE_WEIGHTS,
+            "max_model_age_days": MAX_MODEL_AGE_DAYS,
+            "max_test_age_days": MAX_TEST_AGE_DAYS,
         },
-        "categories": {
-            cid: {
-                **CATEGORY_META[cid],
-                "weight": CATEGORY_WEIGHTS[cid],
-                "irt_benchmarks": calibrations[cid].benchmark_params,
-                "dispersion": cal_stats["dispersion"][cid],
-                "excluded_benchmarks": cal_stats["excluded_benchmarks"].get(cid, []),
+        "validation": validation,
+        "categories": {cid: {**CATEGORY_META[cid], "weight": CATEGORY_WEIGHTS[cid]} for cid in CATEGORY_WEIGHTS},
+        "weight_sources": [
+            {
+                **{k: s[k] for k in ("name", "url", "zh", "en")},
+                "shares": {c: round(h / sum(s["hours"].values()), 3) for c, h in s["hours"].items()},
             }
-            for cid in CATEGORY_WEIGHTS
-        },
+            for s in WEIGHT_SOURCES
+        ],
         "benchmarks": {
             bid: {
-                "id": spec.id,
+                "id": bid,
                 "name": spec.name,
+                "short": spec.short,
                 "category": spec.category,
-                "source_family": spec.source_family,
-                "source_url": spec.source_url,
-                "tier": spec.tier,
-                "base_weight": spec.base_weight,
-                "description": spec.description,
-                "scored": spec.scored,
-                "core": spec.core,
-                "comparable": bid not in excluded,
-                "freshness": freshness[bid]["status"],
-                "last_activity": freshness[bid]["last_activity"],
-                "age_days": freshness[bid]["age_days"],
-                "freshness_factor": freshness[bid]["factor"],
+                "task_set": task_set(bid),
+                "runner": spec.source_family,
+                "url": spec.source_url,
+                "zh": spec.zh,
+                "en": spec.en,
+                "public_tasks": spec.public_tasks,
+                "status": tests[bid]["status"],
+                "newest_model": tests[bid]["newest_model"],
+                **({"n_models": fitted[bid]["n_models"]} if bid in fitted else {}),
             }
             for bid, spec in BENCHMARK_REGISTRY.items()
         },
-        "source_health": source_stats,
         "summary": {
-            "listed_models": len(models_payload),
-            "ranked_models": len(ranked),
-            "complete_models": sum(1 for m in ranked if m["complete"]),
-            "supported_models": sum(1 for m in ranked if m["evidence_status"] == "Supported"),
-            "estimated_models": sum(1 for m in ranked if m["evidence_status"] == "Estimated"),
-            "total_observations": len(all_obs),
-            "tracked_benchmarks": len(BENCHMARK_REGISTRY),
-            "scored_benchmarks": sum(1 for s in BENCHMARK_REGISTRY.values() if s.scored),
-            "stale_benchmarks": sum(
-                1
-                for bid, s in BENCHMARK_REGISTRY.items()
-                if s.scored and freshness[bid]["status"] in ("aging", "archived")
-            ),
+            "models": len(models),
+            "tests": len({task_set(b) for b in fitted}),
+            "results": sum(len(r) for r in results.values()),
         },
-        "models": models_payload,
+        "models": models,
+        "pending": pending,
+        "left_out": LEFT_OUT,
     }
+    SNAPSHOT_PATH.write_text(json.dumps(snapshot, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    out_path = DATA_DIR / "snapshot.json"
-    out_path.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nSaved snapshot to {out_path}")
-    print("Source health:", json.dumps(source_stats, indent=2, ensure_ascii=False))
-    print(
-        f"\nRanked models: {snapshot['summary']['ranked_models']} | Complete data: {snapshot['summary']['complete_models']} "
-        f"(Supported: {snapshot['summary']['supported_models']}, Estimated: {snapshot['summary']['estimated_models']}) | "
-        f"Stale scored benchmarks: {snapshot['summary']['stale_benchmarks']}/{snapshot['summary']['scored_benchmarks']}"
-    )
-    print("\n=== Top 25 BackendIndex Leaderboard (6D) ===")
-    print(f"{'Rank':<4} {'Model':<26} {'Org':<12} {'Score':>6} {'Interval':<15} {'Cov':>4} {'Status':<10} {'Repo':>5} {'Arch':>5} {'Sys':>5} {'SQL':>5} {'Perf':>5} {'Sec':>5} {'Bmks':>4}")
-    print("-" * 128)
-    for m in ranked[:25]:
-        cs = m["category_scores"]
-        fmt = lambda v: f"{v:5.1f}" if v is not None else "   --"
-        ci = f"[{m['ci_90'][0]:.1f}, {m['ci_90'][1]:.1f}]"
-        print(
-            f"{m['rank']:<4} {m['display_name'][:25]:<26} {m['organization'][:11]:<12} "
-            f"{m['overall_score']:6.2f} {ci:<15} {m['coverage']:4.2f} {m['evidence_status']:<10} "
-            f"{fmt(cs['repo'])} {fmt(cs['architecture'])} {fmt(cs['systems'])} {fmt(cs['sql'])} {fmt(cs['performance'])} {fmt(cs['security'])} {m['benchmark_count']:>4}"
-        )
-    return out_path
+    print(f"Saved {SNAPSHOT_PATH}")
+    for problem in problems:
+        print(f"  ! {problem}")
+    # OpenRouter 上买不到的闭源模型，可能已经停用，核实后加进 UNAVAILABLE
+    for m in models:
+        if m["price"] is None and not m["open_weights"]:
+            print(f"  ? {m['name']}: not sold on OpenRouter, check whether anyone can still use it")
+    # agreement：藏起这项测试后，用其余的猜中它的比例；长期垫底的测试值得复查
+    for bid, t in sorted(tests.items(), key=lambda x: fitted.get(x[0], {}).get("agreement") or 0.0):
+        fit = fitted.get(bid, {"n_models": 0, "agreement": None})
+        print(f"  {bid:<24}{t['status']:<12}{fit['n_models']:>4} models  agreement {fit['agreement']}  newest {t['newest_model']} ({t['newest_release']})")
+    print(f"Models {len(models)} | waiting {len(pending)} | tests {snapshot['summary']['tests']} | {validation}")
+    for m in models[:25]:
+        cats = " ".join("  -- " if v is None else f"{v:5.1f}" for v in m["category_scores"].values())
+        place = f"{m['rank_range'][0]}-{m['rank_range'][1]}"
+        print(f"{m['rank'] or '--':<4}{m['name'][:28]:<30}{m['score']:5.1f}  #{place:<6}{cats}")
+    return SNAPSHOT_PATH
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sync backend benchmarks & compute 2PL IRT scores.")
-    parser.add_argument("--refresh", action="store_true", help="Ignore local HTTP cache and fetch fresh data.")
-    parser.add_argument("--offline", action="store_true", help="Use existing local HTTP cache without network requests.")
+    parser = argparse.ArgumentParser(description="Sync backend benchmarks and score current models.")
+    parser.add_argument("--refresh", action="store_true", help="Ignore the local HTTP cache and fetch fresh data.")
+    parser.add_argument("--offline", action="store_true", help="Use the local HTTP cache only, no network requests.")
     args = parser.parse_args()
     run_pipeline(refresh=args.refresh, offline=args.offline)
 

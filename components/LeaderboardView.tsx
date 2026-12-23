@@ -1,460 +1,311 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import NumberFlow from "@number-flow/react";
-import { ChevronRight, Search, SlidersHorizontal } from "lucide-react";
-import { useLang } from "@/lib/i18n";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { ArrowDown, ArrowUp, Check, Plus, Search } from "lucide-react";
 import {
-  BENCHMARK_SHORT_NAMES,
-  describeIncomplete,
-  formatContext,
-  formatPrice,
-  getCategoryEvidenceDepth,
-  getEvidenceDepthTone,
-  recomputeRankings,
-  type WeightedModelRow,
-} from "@/lib/scoring";
-import type { CategoryId, SnapshotData } from "@/lib/types";
-import { TopLeaders } from "./TopLeaders";
-import { Collapsible, Seg } from "./ui/SlidingControls";
-import { WeightPopover } from "./WeightPopover";
+  barLabel,
+  barValue,
+  categoryIds,
+  countedTaskSets,
+  rowsFor,
+  testBars,
+  type Row,
+  type TaskSet,
+} from "@/lib/board";
+import { formatDay, formatPrice, percent } from "@/lib/format";
+import { useLang } from "@/lib/i18n";
+import { MAX_COMPARE } from "@/lib/route";
+import type { BoardView, Snapshot } from "@/lib/types";
+import { LabLogo } from "./LabLogo";
+import { ChoiceMenu, LabFilter } from "./Menus";
+import { Skyline, type SkylineHandle } from "./Skyline";
+import { TestName, TestNote } from "./TestNote";
 
-type BoardView = CategoryId | "overall";
+const vars = (v: Record<string, string | number>) => v as CSSProperties;
+const FIRST_ROWS = 20;
+/** 单个维度的表最多摆这么多项测试，剩下的只写个数，点开详情能看全 */
+const TEST_COLUMNS = 8;
+const NEW_DAYS = 14;
+const DAY = 86_400_000;
 
-interface LeaderboardViewProps {
-  snapshot: SnapshotData;
-  weights: Record<CategoryId, number>;
-  onWeightsChange: (w: Record<CategoryId, number>) => void;
-  onSelectModel: (model: WeightedModelRow, originTop?: number) => void;
+interface Order {
+  value: string;
+  label: string;
+  /** 数越大越靠前，没有的排最后 */
+  read: (row: Row) => number | null;
 }
 
-const VIEW_IDS: BoardView[] = [
-  "overall",
-  "repo",
-  "architecture",
-  "systems",
-  "sql",
-  "performance",
-  "security",
-];
+/** 浏览器支持的话，让每一行滑到自己的新位置 */
+function slide(update: () => void) {
+  if (!document.startViewTransition) return update();
+  // 连着点时，没播完的动画会被下一次打断，不算出错
+  document.startViewTransition(() => flushSync(update)).ready.catch(() => {});
+}
 
-const OVERALL_CHIPS: { id: CategoryId; short: string; wideOnly?: boolean }[] = [
-  { id: "repo", short: "Repo" },
-  { id: "architecture", short: "Arch" },
-  { id: "systems", short: "Sys" },
-  { id: "sql", short: "SQL" },
-  { id: "performance", short: "Perf", wideOnly: true },
-  { id: "security", short: "Sec", wideOnly: true },
-];
+/** 搜索不计较大小写、空格和连字符：gpt 6.3 也能找到 GPT-6.3 */
+function squash(text: string): string {
+  return text.toLowerCase().replace(/[\s-]/g, "");
+}
 
 export function LeaderboardView({
   snapshot,
-  weights,
-  onWeightsChange,
-  onSelectModel,
-}: LeaderboardViewProps) {
-  const { catLabel, catTabLabel, tx } = useLang();
-  const [view, setView] = useState<BoardView>("overall");
-  const [search, setSearch] = useState("");
+  view,
+  onView,
+  picked,
+  onPick,
+  onOpen,
+}: {
+  snapshot: Snapshot;
+  view: BoardView;
+  onView: (view: BoardView) => void;
+  picked: string[];
+  onPick: (id: string) => void;
+  onOpen: (id: string, list?: string[]) => void;
+}) {
+  const { lang, viewLabel, tx } = useLang();
+  const [query, setQuery] = useState("");
+  const [labs, setLabs] = useState<string[]>([]);
+  const [wanted, setWanted] = useState("score");
   const [openOnly, setOpenOnly] = useState(false);
-  const [supportedOnly, setSupportedOnly] = useState(false);
-  const [completeOnly, setCompleteOnly] = useState(false);
-  const [showWeights, setShowWeights] = useState(false);
-  const [showAllRows, setShowAllRows] = useState(false);
-  const minCov = snapshot.rules.min_coverage;
+  const [showAll, setShowAll] = useState(false);
+  // 指到表里哪一行，上面夜景里那个模型的楼就亮起来
+  const skyline = useRef<SkylineHandle>(null);
 
-  const viewTabs = useMemo(
-    () =>
-      VIEW_IDS.map((id) => ({
-        value: id,
-        label: id === "overall" ? tx("综合 Overall", "Overall") : catTabLabel(id),
-      })),
-    [catTabLabel, tx]
-  );
+  const cats = categoryIds(snapshot);
+  const views: BoardView[] = ["overall", ...cats];
+  const areaSets = useMemo(() => countedTaskSets(snapshot).filter((s) => s.category === view), [snapshot, view]);
+  const rows = useMemo(() => rowsFor(snapshot.models, view), [snapshot, view]);
 
-  const ranked = useMemo(
-    () =>
-      recomputeRankings(
-        snapshot.models,
-        weights,
-        view,
-        snapshot.rules.min_coverage,
-        snapshot.rules.reliability_tau
-      ),
-    [snapshot.models, snapshot.rules.min_coverage, snapshot.rules.reliability_tau, weights, view]
-  );
+  // 总榜能按各维度和价格排，单个维度的表能按里面每一项测试排
+  const orders: Order[] = [
+    { value: "score", label: tx("得分", "Score"), read: (r) => r.score },
+    ...(view === "overall"
+      ? [
+          ...cats.map((c) => ({ value: c, label: viewLabel(c), read: (r: Row) => r.model.category_scores[c] })),
+          { value: "price", label: tx("价格", "Price"), read: (r: Row) => r.model.price && -r.model.price },
+        ]
+      : areaSets.map((s) => ({
+          value: s.id,
+          label: s.short,
+          read: (r: Row) => {
+            const [bar] = testBars(r.model, [s]);
+            return bar && barValue(bar);
+          },
+        }))),
+    { value: "newest", label: tx("最新", "Newest"), read: (r) => Date.parse(r.model.released) },
+  ];
+  // 换了张表，里面没有刚才那一列，就按得分排
+  const order = orders.find((o) => o.value === wanted) ?? orders[0];
+  const sortBy = (next: string) => slide(() => setWanted(next));
+  const q = squash(query);
+  const matching = rows
+    .filter(
+      ({ model: m }) =>
+        (!openOnly || m.open_weights) &&
+        (!labs.length || labs.includes(m.lab)) &&
+        (!q || squash(m.name + m.lab).includes(q))
+    )
+    .sort((a, b) => (order.read(b) ?? -Infinity) - (order.read(a) ?? -Infinity));
+  const shown = showAll || q || labs.length || openOnly ? matching : matching.slice(0, FIRST_ROWS);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return ranked.filter((m) => {
-      if (openOnly && !m.is_open_weight) return false;
-      if (supportedOnly && m.evidence_status !== "Supported") return false;
-      // 只隐藏数据不全的行，保留原有同榜 dynamicRank 不重新编号
-      if (view === "overall" && completeOnly && !m.dynamicComplete) return false;
-      if (q) {
-        const hay = `${m.display_name} ${m.organization} ${m.harnesses.join(" ")}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [ranked, openOnly, supportedOnly, completeOnly, view, search]);
+  const now = new Date(snapshot.generated_at).getTime();
+  const age = (released: string) => (now - new Date(released).getTime()) / DAY;
 
-  const getKeyBenchmarksForCategory = (m: WeightedModelRow, cat: CategoryId) => {
-    const irtParams = snapshot.categories[cat]?.irt_benchmarks ?? {};
-    return Object.entries(m.representative_benchmarks)
-      .filter(([bid]) => snapshot.benchmarks[bid]?.category === cat)
-      .sort(
-        (a, b) =>
-          (irtParams[b[0]]?.discrimination ?? 0) -
-          (irtParams[a[0]]?.discrimination ?? 0)
-      )
-      .slice(0, 3);
-  };
+  // 按没摆出来的某一项排时，把它换到最后一列
+  const columns = areaSets.slice(0, TEST_COLUMNS);
+  const sortedSet = areaSets.find((s) => s.id === order.value);
+  if (sortedSet && !columns.includes(sortedSet)) columns[TEST_COLUMNS - 1] = sortedSet;
+  const others = areaSets.filter((s) => !columns.includes(s));
 
-  const tableHead = (
-    <thead>
-      <tr>
-        <th
-          className="w-12"
-          title={tx("名次前带 ≈ 的是数据不全的模型，名次仅供参考", "≈ marks incomplete data: the rank is indicative")}
-        >
-          #
-        </th>
-        <th>{tx("模型与主力脚手架", "Model & Primary Harness")}</th>
-        <th>
-          {view === "overall" ? "BackendIndex" : catLabel(view)} · {tx("不确定度区间", "Uncertainty")}
-        </th>
-        <th className="hidden lg:table-cell">
-          {view === "overall"
-            ? tx(
-                "六大能力维度（上标 = 独立来源数，* = 仅 1 项基准，≠ = 不可比）",
-                "6-Dimension Breakdown (sup = independent sources, * = single benchmark, ≠ = not comparable)"
-              )
-            : tx("该维度代表基准实测", "Key Measured Benchmarks")}
-        </th>
-        <th
-          className="hidden text-right sm:table-cell"
-          title={tx(
-            "按 3:1 输入/输出配比计算的每百万 Token API 综合单价",
-            "3:1 input/output weighted API price per 1M tokens"
-          )}
-        >
-          {tx("API 均价 (3:1) · 上下文", "3:1 Price · Ctx")}
-        </th>
-        <th className="w-20 text-right">{tx("溯源", "Ledger")}</th>
-      </tr>
-    </thead>
-  );
-
-  const renderRow = (m: WeightedModelRow, key: string) => {
-    const [ciLow, ciHigh] = m.dynamicCi;
-    const keyBms = view !== "overall" ? getKeyBenchmarksForCategory(m, view) : [];
-    const catDepth = view === "overall" ? getCategoryEvidenceDepth(m, snapshot.benchmarks) : null;
-    const singleBench = new Set(m.single_benchmark_categories ?? []);
-    const incomparable = new Set(m.incomparable_categories ?? []);
-    const incomplete = view === "overall" && !m.dynamicComplete;
-    const incompleteNote = incomplete ? describeIncomplete(m, minCov, catLabel, tx, true) : null;
-    const rankTooltip = incompleteNote || undefined;
-
+  const renderRow = ({ model: m, rank, score }: Row) => {
+    const inTray = picked.includes(m.id);
+    const more = testBars(m, others).filter(Boolean).length;
     return (
-      // Anchor table rows by rank slot so scores roll and CI bars glide in place across tabs
-      <tr key={key} onClick={(e) => onSelectModel(m, e.currentTarget.getBoundingClientRect().top)}>
-        <td
-          className="font-mono text-xs text-[var(--color-muted-foreground)] tabular-nums"
-          title={rankTooltip}
-        >
-          <span>{incomplete ? `≈${m.dynamicRank}` : m.dynamicRank}</span>
-        </td>
-
-        <td>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-[var(--color-foreground)]">{m.display_name}</span>
-            {m.is_open_weight && <span className="tag g">Open</span>}
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--color-muted-foreground)]">
-            <span>{m.organization}</span>
-            {m.primary_harness && (
-              <span className="rounded-md bg-[var(--color-fill)] px-1.5 py-0.5 text-[10.5px]">
-                {m.primary_harness}
-              </span>
-            )}
-          </div>
-          {/* 数据不全：写明缺哪几维、真实名次可能在哪个范围 */}
-          {incomplete && (
-            <div className="mt-1 text-[10.5px] text-[var(--color-warning)]" title={incompleteNote ?? undefined}>
-              {describeIncomplete(m, minCov, catLabel, tx)}
-            </div>
-          )}
-        </td>
-
-        <td>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex w-12 shrink-0 items-center font-mono text-sm font-semibold tabular-nums text-[var(--color-foreground)]">
-              <NumberFlow
-                value={m.dynamicScore}
-                format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-              />
-            </span>
-            <div className="hidden w-24 sm:block">
-              <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-fill2)]">
-                <div
-                  className="absolute top-0 h-full rounded-full transition-all duration-500 ease-out"
-                  style={{
-                    left: `${ciLow}%`,
-                    width: `${Math.max(2, ciHigh - ciLow)}%`,
-                    backgroundColor: "color-mix(in srgb, var(--color-primary) 26%, transparent)",
-                  }}
-                />
-                <div
-                  className="absolute top-0 h-full w-1.5 rounded-full bg-[var(--color-primary)] transition-all duration-500 ease-out"
-                  style={{ left: `calc(${Math.min(98.5, m.dynamicScore)}% - 3px)` }}
-                />
-              </div>
-              <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[var(--color-faint)]">
-                {ciLow.toFixed(0)}–{ciHigh.toFixed(0)}
-              </div>
-            </div>
-            {incomplete ? (
-              <span className="tag w" title={rankTooltip}>
-                <i />
-                {tx("数据不全", "Incomplete")}
-              </span>
-            ) : (
-              <span className={`tag ${m.evidence_status === "Supported" ? "g" : "w"}`}>
-                <i />
-                {m.evidence_status}
-              </span>
-            )}
-          </div>
-        </td>
-
-        <td className="hidden lg:table-cell">
-          {view === "overall" && catDepth ? (
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-[var(--color-muted-foreground)]">
-              {OVERALL_CHIPS.map((chip) => {
-                const s = m.category_scores[chip.id];
-                const d = catDepth[chip.id];
-                const tone = d.families > 0 ? getEvidenceDepthTone(d.families) : null;
-                const single = singleBench.has(chip.id);
-                return (
-                  <span
-                    key={chip.id}
-                    title={
-                      s !== null
-                        ? tx(
-                            `${catLabel(chip.id)} ${s.toFixed(1)} · ${d.benchmarks} 项计分基准 / ${d.families} 个独立来源${single ? " · 仅 1 项基准，参考价值有限" : ""}`,
-                            `${catLabel(chip.id)} ${s.toFixed(1)} · ${d.benchmarks} scored bmk / ${d.families} independent src${single ? " · single benchmark" : ""}`
-                          )
-                        : incomparable.has(chip.id)
-                          ? tx(
-                              `${catLabel(chip.id)} · 不可比：只有和主榜不连通的旧基准成绩，详见证据台账`,
-                              `${catLabel(chip.id)} · Not comparable: only results on boards disconnected from the main set`
-                            )
-                          : tx(`${catLabel(chip.id)} · 缺测`, `${catLabel(chip.id)} · Untested`)
-                    }
-                    className={`${chip.wideOnly ? "hidden xl:inline-block" : ""} rounded-md px-1.5 py-0.5 ${tone && s !== null ? tone.chipClass : "bg-[var(--color-fill)]"}`}
-                  >
-                    {chip.short}{" "}
-                    <strong className="font-medium text-[var(--color-foreground)]">
-                      {s?.toFixed(0) ?? (incomparable.has(chip.id) ? "≠" : "—")}
-                      {s !== null && single ? "*" : ""}
-                    </strong>
-                    {s !== null && d.families > 0 && tone && (
-                      <sup className={tone.supClass}>{d.families}</sup>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
-              {keyBms.map(([bid, val]) => (
-                <span
-                  key={bid}
-                  className="rounded-md bg-[var(--color-fill)] px-1.5 py-0.5 text-[var(--color-foreground)]"
-                >
-                  {BENCHMARK_SHORT_NAMES[bid] || snapshot.benchmarks[bid]?.name}{" "}
-                  <span className="text-[var(--color-muted-foreground)]">
-                    {val.display || `${val.score.toFixed(0)}%`}
-                  </span>
-                </span>
-              ))}
-              {view !== "overall" && singleBench.has(view) && (
-                <span
-                  className="tag w"
-                  title={tx("这个维度只有 1 项基准，分数参考价值有限", "Only one benchmark in this dimension")}
-                >
-                  {tx("单基准", "1 bmk")}
-                </span>
-              )}
-            </div>
-          )}
-        </td>
-
-        <td className="hidden text-right font-mono text-[11.5px] tabular-nums text-[var(--color-muted-foreground)] sm:table-cell">
-          <div>{formatPrice(m.blended_price_per_1m)}/M</div>
-          <div className="text-[10.5px] text-[var(--color-faint)]">{formatContext(m.context_length)}</div>
-        </td>
-
-        <td className="whitespace-nowrap text-right">
-          <span className="chev inline-flex items-center gap-0.5 font-mono text-[11.5px]">
-            {m.benchmark_count}
-            <ChevronRight className="h-3.5 w-3.5" />
+      <tr
+        key={m.id}
+        className="row"
+        style={{ viewTransitionName: `m-${m.id}` }}
+        onPointerEnter={() => skyline.current!.point(m.id)}
+        onPointerLeave={() => skyline.current!.point(null)}
+        onClick={() => onOpen(m.id, matching.map((r) => r.model.id))}
+      >
+        <td className="c-rank">{rank ?? "–"}</td>
+        <td className="c-name">
+          <LabLogo lab={m.lab} />
+          <button type="button" className="name text-left">
+            {m.name}
+          </button>
+          <span className="meta">
+            {m.lab}
+            {order.value === "newest" && `, ${formatDay(m.released, lang)}`}
+            {age(m.released) <= NEW_DAYS && <span className="label">{tx("新", "New")}</span>}
+            {rank === null && <span className="tag">{tx("没考全", "Not fully tested")}</span>}
           </span>
+        </td>
+        <td className="c-score">{score.toFixed(1)}</td>
+        {view === "overall"
+          ? cats.map((c) => {
+              const s = m.category_scores[c];
+              return (
+                <td key={c} className="c-area" style={vars({ "--hue": `var(--${c})`, "--h": (s ?? 0) / 100 })}>
+                  {s === null ? <span className="text-ink-3">–</span> : s.toFixed(1)}
+                  <i />
+                </td>
+              );
+            })
+          : testBars(m, columns).map((b, i) => (
+              <td key={columns[i].id} className={columns[i] === sortedSet ? "c-heat on" : "c-heat"}>
+                {b ? (
+                  <span style={vars({ "--hue-fill": `var(--${view}-fill)`, "--h": b.height })}>{barLabel(b)}</span>
+                ) : (
+                  <span className="none">–</span>
+                )}
+              </td>
+            ))}
+        {others.length > 0 && (
+          <td className="c-heat">
+            <span className="none">{more ? `+${more}` : "–"}</span>
+          </td>
+        )}
+        {view === "overall" && <td className="c-price">{formatPrice(m.price)}</td>}
+        <td className="c-pick">
+          <button
+            type="button"
+            className="pick"
+            aria-pressed={inTray}
+            aria-label={tx(`把 ${m.name} 加入对比`, `Add ${m.name} to comparison`)}
+            title={tx("加入对比", "Compare")}
+            disabled={!inTray && picked.length >= MAX_COMPARE}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPick(m.id);
+            }}
+          >
+            {inTray ? <Check size={16} strokeWidth={3} /> : <Plus size={16} />}
+          </button>
         </td>
       </tr>
     );
   };
 
+  /** 点表头就按这一列排，好的在前；价格是便宜的在前 */
+  const sortHead = (value: string, label: ReactNode, className?: string, set?: TaskSet) => {
+    const Arrow = value === "price" ? ArrowUp : ArrowDown;
+    const button = (
+      <button type="button" className="sort" onClick={() => sortBy(value)}>
+        {label}
+        <Arrow size={14} strokeWidth={2.5} aria-hidden="true" />
+      </button>
+    );
+    return (
+      <th
+        key={value}
+        className={className}
+        aria-sort={order.value !== value ? undefined : value === "price" ? "ascending" : "descending"}
+      >
+        {set ? (
+          <TestNote set={set} snapshot={snapshot}>
+            {button}
+          </TestNote>
+        ) : (
+          button
+        )}
+      </th>
+    );
+  };
+
   return (
-    <div className="space-y-7">
-      {/* Compact Hero */}
-      <section className="flex flex-col justify-between gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--color-foreground)] sm:text-[28px]">
-            Backend Engineering Index
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-xs text-[var(--color-muted-foreground)] sm:text-sm">
-            {tx("汇总 ", "Aggregating ")}
-            <span className="font-mono font-medium text-[var(--color-foreground)]">
-              {snapshot.summary.tracked_benchmarks}
-            </span>
-            {tx(" 个真实后端与系统工程基准（", " real-world backend & systems benchmarks (")}
-            <span className="font-mono font-medium text-[var(--color-foreground)]">
-              {snapshot.summary.total_observations}
-            </span>
-            {tx(
-              " 条实测记录），取消人工档位与日历主观加权，完全由分维度 2PL IRT 区分度与经验贝叶斯等权六维自动校准。点击任意行可溯源全部证据与脚手架。",
-              " measured runs), zero manual tier or calendar weights — calibrated purely by data-driven per-dimension 2PL IRT & equal-weight Empirical Bayes. Click any row for full evidence."
-            )}
-          </p>
-        </div>
+    <>
+      <Skyline
+        ref={skyline}
+        snapshot={snapshot}
+        view={view}
+        rows={rows}
+        tests={view === "overall" ? snapshot.summary.tests : areaSets.length}
+        onOpen={onOpen}
+      />
 
-        <div
-          className="flex shrink-0 items-center gap-2 rounded-full bg-[var(--color-fill)] px-3.5 py-1.5 font-mono text-xs tabular-nums text-[var(--color-muted-foreground)]"
-          title={tx(
-            `已测维度占默认权重 ≥ ${Math.round(minCov * 100)}% 的算数据完整，其余标"数据不全"`,
-            `Complete = measured dimensions cover ≥ ${Math.round(minCov * 100)}% of default weights`
-          )}
-        >
-          <span className="font-medium text-[var(--color-foreground)]">{snapshot.summary.ranked_models}</span>
-          <span>Ranked</span>
-          <span className="opacity-40">·</span>
-          <span className="font-medium text-[var(--color-gain)]">{snapshot.summary.complete_models}</span>
-          <span>Complete</span>
-        </div>
-      </section>
-
-      {/* Top 3 Podium Cards */}
-      <TopLeaders leaders={filtered} onSelectModel={onSelectModel} />
-
-      {/* Category Segmented Bar + Filter Chips + Weights Accordion */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Seg
-            value={view}
-            onChange={setView}
-            options={viewTabs}
-            label={tx("后端能力维度切换", "Backend capability filter")}
-          />
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inp w-44 sm:w-52">
-              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--color-faint)]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={tx("搜索模型 / 厂商...", "Search model / lab...")}
-              />
-            </div>
-
-            <button
-              type="button"
-              aria-pressed={openOnly}
-              onClick={() => setOpenOnly((v) => !v)}
-              className="chip"
-            >
-              {tx("仅开源", "Open Weights")}
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={supportedOnly}
-              onClick={() => setSupportedOnly((v) => !v)}
-              className="chip"
-            >
-              {tx("仅 Supported", "Supported Only")}
-            </button>
-
-            {view === "overall" && (
+      <section className="shell pt-6 sm:pt-8">
+        <div className="bar">
+          <div className="tabs" role="group" aria-label={tx("按维度看排名", "Ranking by area")}>
+            {views.map((v) => (
               <button
+                key={v}
                 type="button"
-                aria-pressed={completeOnly}
-                onClick={() => setCompleteOnly((v) => !v)}
-                title={tx(
-                  "隐藏数据不全的模型，保留原有同榜名次",
-                  "Hide incomplete models while keeping their original board ranks"
+                aria-pressed={view === v}
+                style={vars(
+                  v === "overall"
+                    ? { "--fill": "var(--ink)", "--on-fill": "var(--paper)" }
+                    : { "--fill": `var(--${v}-fill)`, "--on-fill": "#0c1338" }
                 )}
-                className="chip"
+                onClick={() => slide(() => onView(v))}
               >
-                {tx("仅数据完整", "Complete Only")}
+                {viewLabel(v)}
               </button>
-            )}
-
-            {view === "overall" && (
-              <button
-                type="button"
-                aria-pressed={showWeights}
-                onClick={() => setShowWeights((v) => !v)}
-                className="chip"
-              >
-                <SlidersHorizontal className="h-3 w-3" />
-                {tx("权重调优", "Weights")}
-              </button>
-            )}
+            ))}
+          </div>
+          <div className="tools-row">
+            <label className="field">
+              <Search size={16} aria-hidden="true" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={tx("搜索", "Search")}
+                aria-label={tx("找模型或厂商", "Find a model or lab")}
+              />
+            </label>
+            <LabFilter models={rows.map((r) => r.model)} value={labs} onChange={setLabs} />
+            <ChoiceMenu label={tx("排序", "Sort")} options={orders} value={order.value} onChange={sortBy} />
+            <button type="button" className="toggle" aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}>
+              {tx("开源", "Open source")}
+            </button>
           </div>
         </div>
 
-        <Collapsible open={showWeights && view === "overall"}>
-          <div className="pt-0.5">
-            <WeightPopover weights={weights} onChange={onWeightsChange} />
-          </div>
-        </Collapsible>
-      </div>
-
-      {/* Borderless Clean Leaderboard Table */}
-      <div className="tw">
-        <table className="tbl hov">
-          {tableHead}
-          <tbody>
-            {(search.trim() || showAllRows ? filtered : filtered.slice(0, 30)).map((m, idx) =>
-              renderRow(m, `row-${idx}`)
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {filtered.length === 0 && (
-        <div className="blk py-12 text-center text-xs text-[var(--color-muted-foreground)]">
-          {tx("当前筛选条件下暂无匹配模型，请放宽搜索或筛选条件。", "No models match the active filters.")}
-        </div>
-      )}
-
-      {!search.trim() && filtered.length > 30 && (
-        <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-4 text-xs">
-          <span className="text-[var(--color-muted-foreground)]">
-            {showAllRows
-              ? tx(`当前展示全部 ${filtered.length} 个模型`, `Showing all ${filtered.length} models`)
-              : tx(`当前展示前 30 个模型（共 ${filtered.length} 个）`, `Showing top 30 of ${filtered.length} models`)}
-          </span>
-          <button type="button" onClick={() => setShowAllRows((v) => !v)} className="btn">
-            {showAllRows
-              ? tx("收起至 Top 30", "Collapse to Top 30")
-              : tx(`展开全部 ${filtered.length} 个模型`, `Show All ${filtered.length}`)}
+        {matching.length === 0 ? (
+          <p className="border-t border-line py-14 text-center text-ink-2">{tx("没有找到", "Nothing found")}</p>
+        ) : (
+          <table className="board">
+            <thead>
+              <tr>
+                <th />
+                <th />
+                {sortHead("score", tx("得分", "Score"))}
+                {view === "overall"
+                  ? cats.map((c) =>
+                      sortHead(
+                        c,
+                        <span>
+                          {viewLabel(c)} <b>{percent(snapshot.categories[c].weight)}</b>
+                        </span>,
+                        "c-area"
+                      )
+                    )
+                  : columns.map((s) =>
+                      sortHead(
+                        s.id,
+                        <span>
+                          <TestName name={s.short} />
+                        </span>,
+                        "c-heat",
+                        s
+                      )
+                    )}
+                {others.length > 0 && <th className="c-heat">{tx("其他", "More")}</th>}
+                {view === "overall" && sortHead("price", tx("价格 / 1M", "Price / 1M"), "c-price")}
+                <th />
+              </tr>
+            </thead>
+            <tbody>{shown.map(renderRow)}</tbody>
+          </table>
+        )}
+        {shown.length < matching.length && (
+          <button type="button" className="button mx-auto mt-6 block" onClick={() => setShowAll(true)}>
+            {tx(`看全部 ${matching.length} 个`, `Show all ${matching.length}`)}
           </button>
-        </div>
-      )}
-    </div>
+        )}
+      </section>
+    </>
   );
 }

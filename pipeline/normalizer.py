@@ -42,42 +42,7 @@ ORG_RULES: list[tuple[tuple[str, ...], str]] = [
 
 # Explicit canonical alias overrides (normalized slug -> (canonical_id, display_name, org))
 EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
-    "fable-5-2": ("claude-fable-5-2", "Claude Fable 5.2", "Anthropic"),
-    "claude-fable-5-2": ("claude-fable-5-2", "Claude Fable 5.2", "Anthropic"),
-    "anthropic-fable-5-2": ("claude-fable-5-2", "Claude Fable 5.2", "Anthropic"),
-    "fable-5-1": ("claude-fable-5-1", "Claude Fable 5.1", "Anthropic"),
-    "claude-fable-5-1": ("claude-fable-5-1", "Claude Fable 5.1", "Anthropic"),
-    "fable-5": ("claude-fable-5", "Claude Fable 5", "Anthropic"),
-    "anthropic-fable-5": ("claude-fable-5", "Claude Fable 5", "Anthropic"),
-    "claude-fable-5": ("claude-fable-5", "Claude Fable 5", "Anthropic"),
-    "opus-5-5": ("claude-opus-5-5", "Claude Opus 5.5", "Anthropic"),
-    "claude-opus-5-5": ("claude-opus-5-5", "Claude Opus 5.5", "Anthropic"),
-    "anthropic-opus-5-5": ("claude-opus-5-5", "Claude Opus 5.5", "Anthropic"),
-    "opus-5": ("claude-opus-5", "Claude Opus 5", "Anthropic"),
-    "anthropic-opus-5": ("claude-opus-5", "Claude Opus 5", "Anthropic"),
-    "claude-opus-5": ("claude-opus-5", "Claude Opus 5", "Anthropic"),
-    "sonnet-5-5": ("claude-sonnet-5-5", "Claude Sonnet 5.5", "Anthropic"),
-    "claude-sonnet-5-5": ("claude-sonnet-5-5", "Claude Sonnet 5.5", "Anthropic"),
-    "sonnet-5": ("claude-sonnet-5", "Claude Sonnet 5", "Anthropic"),
-    "anthropic-sonnet-5": ("claude-sonnet-5", "Claude Sonnet 5", "Anthropic"),
-    "claude-sonnet-5": ("claude-sonnet-5", "Claude Sonnet 5", "Anthropic"),
-    "claude-opus-4-6": ("claude-opus-4-6", "Claude Opus 4.6", "Anthropic"),
-    "claude-4-6-opus": ("claude-opus-4-6", "Claude Opus 4.6", "Anthropic"),
-    "claude-opus-4-5": ("claude-opus-4-5", "Claude Opus 4.5", "Anthropic"),
-    "claude-4-5-opus": ("claude-opus-4-5", "Claude Opus 4.5", "Anthropic"),
-    "claude-sonnet-4-6": ("claude-sonnet-4-6", "Claude Sonnet 4.6", "Anthropic"),
-    "claude-4-6-sonnet": ("claude-sonnet-4-6", "Claude Sonnet 4.6", "Anthropic"),
-    "claude-sonnet-4-5": ("claude-sonnet-4-5", "Claude Sonnet 4.5", "Anthropic"),
-    "claude-4-5-sonnet": ("claude-sonnet-4-5", "Claude Sonnet 4.5", "Anthropic"),
-    "claude-haiku-4-5": ("claude-haiku-4-5", "Claude Haiku 4.5", "Anthropic"),
-    "claude-opus-4-1": ("claude-opus-4-1", "Claude Opus 4.1", "Anthropic"),
-    "claude-sonnet-4": ("claude-sonnet-4", "Claude Sonnet 4", "Anthropic"),
-    "claude-3-7-sonnet": ("claude-3-7-sonnet", "Claude 3.7 Sonnet", "Anthropic"),
-    "claude-sonnet-3-7": ("claude-3-7-sonnet", "Claude 3.7 Sonnet", "Anthropic"),
-    "claude-3-5-sonnet": ("claude-3-5-sonnet", "Claude 3.5 Sonnet", "Anthropic"),
-    "claude-sonnet-3-5": ("claude-3-5-sonnet", "Claude 3.5 Sonnet", "Anthropic"),
-    "claude-3-opus": ("claude-3-opus", "Claude 3 Opus", "Anthropic"),
-    "gpt-6-3-astra": ("gpt-6-3-astra", "GPT-6.3 Astra", "OpenAI"),
+    "gpt-6-3-astra":("gpt-6-3-astra", "GPT-6.3 Astra", "OpenAI"),
     "gpt-6-3-astra-pro": ("gpt-6-3-astra-pro", "GPT-6.3 Astra Pro", "OpenAI"),
     "gpt-6-2-astra": ("gpt-6-2-astra", "GPT-6.2 Astra", "OpenAI"),
     "gpt-6-2-astra-pro": ("gpt-6-2-astra-pro", "GPT-6.2 Astra Pro", "OpenAI"),
@@ -88,70 +53,46 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "gpt-6-sol": ("gpt-6-sol", "GPT-6 Sol", "OpenAI"),
     "gpt-5-6-sol": ("gpt-5-6-sol", "GPT-5.6 Sol", "OpenAI"),
     "gpt-5-6-terra": ("gpt-5-6-terra", "GPT-5.6 Terra", "OpenAI"),
-    "gpt-5-4": ("gpt-5-4", "GPT-5.4", "OpenAI"),
-    "gpt-5-3-codex": ("gpt-5-3-codex", "GPT-5.3 Codex", "OpenAI"),
-    "gpt-5-2-codex": ("gpt-5-2-codex", "GPT-5.2 Codex", "OpenAI"),
-    "gpt-5-2": ("gpt-5-2", "GPT-5.2", "OpenAI"),
-    "gpt5-2": ("gpt-5-2", "GPT-5.2", "OpenAI"),
-    "gpt-5-mini": ("gpt-5-mini", "GPT-5 Mini", "OpenAI"),
-    "gpt5": ("gpt-5", "GPT-5", "OpenAI"),
-    "gpt-5-1-codex-max": ("gpt-5-1-codex-max", "GPT-5.1 Codex Max", "OpenAI"),
-    "gpt-5-1-codex": ("gpt-5-1-codex", "GPT-5.1 Codex", "OpenAI"),
-    "gpt-5-1": ("gpt-5-1", "GPT-5.1", "OpenAI"),
-    "gpt-5-codex": ("gpt-5-codex", "GPT-5 Codex", "OpenAI"),
-    "gpt-5": ("gpt-5", "GPT-5", "OpenAI"),
-    "o1-preview": ("o1-preview", "o1-preview", "OpenAI"),
-    "o1-mini": ("o1-mini", "o1-mini", "OpenAI"),
-    "o1": ("o1", "o1", "OpenAI"),
-    "o3-mini": ("o3-mini", "o3-mini", "OpenAI"),
-    "o3": ("o3", "o3", "OpenAI"),
-    "o4-mini": ("o4-mini", "o4-mini", "OpenAI"),
-    "claude-mythos-preview": ("claude-mythos-preview", "Claude Mythos Preview", "Anthropic"),
     "muse-spark": ("muse-spark", "Muse Spark", "Meta"),
     "muse-spark-1-1": ("muse-spark-1-1", "Muse Spark 1.1", "Meta"),
     "gemini-4-neon": ("gemini-4-neon", "Gemini 4 Neon", "Google"),
     "gemini-4-carbon": ("gemini-4-carbon", "Gemini 4 Carbon", "Google"),
     "gemini-4-hydrogen": ("gemini-4-hydrogen", "Gemini 4 Hydrogen", "Google"),
     "gemini-4-argon": ("gemini-4-argon", "Gemini 4 Argon", "Google"),
+    # CursorBench 省略了 Gemini 后面的 4；反过来 AutoBaxBench 给 Gemini Helium 多写了个 4
+    "gemini-neon": ("gemini-4-neon", "Gemini 4 Neon", "Google"),
+    "gemini-carbon": ("gemini-4-carbon", "Gemini 4 Carbon", "Google"),
+    "gemini-hydrogen": ("gemini-4-hydrogen", "Gemini 4 Hydrogen", "Google"),
+    "gemini-argon": ("gemini-4-argon", "Gemini 4 Argon", "Google"),
+    "gemini-4-helium": ("gemini-helium", "Gemini Helium", "Google"),
     "gemini-3-5-flash": ("gemini-3-5-flash", "Gemini 3.5 Flash", "Google"),
-    "gemini-3-1-pro": ("gemini-3-1-pro", "Gemini 3.1 Pro", "Google"),
-    "gemini-3-1-pro-preview": ("gemini-3-1-pro", "Gemini 3.1 Pro", "Google"),
-    "gemini-3-pro": ("gemini-3-pro", "Gemini 3 Pro", "Google"),
-    "gemini-3-pro-preview": ("gemini-3-pro", "Gemini 3 Pro", "Google"),
-    "gemini-3-flash": ("gemini-3-flash", "Gemini 3 Flash", "Google"),
-    "gemini-3-flash-preview": ("gemini-3-flash", "Gemini 3 Flash", "Google"),
     "grok-grok-4-5": ("grok-4-5", "Grok 4.5", "xAI"),
     "grok-4-5": ("grok-4-5", "Grok 4.5", "xAI"),
     "grok-4-6": ("grok-4-6", "Grok 4.6", "xAI"),
-    "grok-4-1-fast": ("grok-4-1-fast", "Grok 4.1 Fast", "xAI"),
-    "grok-4-1-fast-reasoning": ("grok-4-1-fast-reasoning", "Grok 4.1 Fast Reasoning", "xAI"),
-    "grok-4-fast-reasoning": ("grok-4-fast-reasoning", "Grok 4 Fast Reasoning", "xAI"),
-    "grok-4": ("grok-4", "Grok 4", "xAI"),
     "deepseek-v4-pro": ("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek"),
+    # Vals 页面上写 "DeepSeek V4"，链接指向的是 V4 Pro
+    "deepseek-v4": ("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek"),
     "deepseek-v4-1-flash": ("deepseek-v4-1-flash", "DeepSeek V4.1 Flash", "DeepSeek"),
     # 1017 / 1214 均为独立发布的新版本（含 OpenRouter canonical_slug 的 8 位日期写法），避免被日期尾缀剥离并入原版
     "deepseek-v4-1-flash-1017": ("deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017", "DeepSeek"),
     "deepseek-v4-1-flash-20261017": ("deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017", "DeepSeek"),
+    # Agents on Rails 省略了 V
+    "deepseek-4-1-flash-1017": ("deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017", "DeepSeek"),
     "deepseek-v4-1-flash-1214": ("deepseek-v4-1-flash-1214", "DeepSeek V4.1 Flash 1214", "DeepSeek"),
     "deepseek-v4-1-flash-20261214": ("deepseek-v4-1-flash-1214", "DeepSeek V4.1 Flash 1214", "DeepSeek"),
-    "deepseek-v3-2": ("deepseek-v3-2", "DeepSeek V3.2", "DeepSeek"),
     "glm-5-4": ("glm-5-4", "GLM-5.4", "Z.ai"),
     "glm-5-3": ("glm-5-3", "GLM-5.3", "Z.ai"),
     "glm-5-2": ("glm-5-2", "GLM-5.2", "Z.ai"),
-    "glm-5": ("glm-5", "GLM-5", "Z.ai"),
-    "glm-4-7": ("glm-4-7", "GLM-4.7", "Z.ai"),
     "kimi-k3-1-pro": ("kimi-k3-1-pro", "Kimi K3.1 Pro", "Moonshot AI"),
+    "kimi-k3-1": ("kimi-k3-1-pro", "Kimi K3.1 Pro", "Moonshot AI"),
     "kimi-k3-pro": ("kimi-k3-pro", "Kimi K3 Pro", "Moonshot AI"),
-    # OpenRouter 下架 moonshotai/kimi-k2 后，保留 Kimi K2 0711 的稳定主 ID 映射
-    "kimi-k2": ("kimi-k2-0711", "Kimi K2 0711", "Moonshot AI"),
-    "kimi-k2-thinking": ("kimi-k2-thinking", "Kimi K2 Thinking", "Moonshot AI"),
-    "minimax-m2-7": ("minimax-m2-7", "MiniMax M2.7", "MiniMax"),
-    "minimax-m2-5": ("minimax-m2-5", "MiniMax M2.5", "MiniMax"),
     "qwen3-8-27b": ("qwen3-8-27b", "Qwen3.8 27B", "Alibaba"),
     "qwen-3-8-27b": ("qwen3-8-27b", "Qwen3.8 27B", "Alibaba"),
     "qwen3-8-max": ("qwen-3-8-max", "Qwen 3.8 Max", "Alibaba"),
     "qwen-3-8-max": ("qwen-3-8-max", "Qwen 3.8 Max", "Alibaba"),
-    "qwen3-8-max-0902": ("qwen-3-8-max", "Qwen 3.8 Max", "Alibaba"),
+    # 0902 是后来单独发布的更新版，FrontierSWE 把两版都测了
+    "qwen3-8-max-0902": ("qwen-3-8-max-0902", "Qwen 3.8 Max 0902", "Alibaba"),
+    "qwen-3-8-max-0902": ("qwen-3-8-max-0902", "Qwen 3.8 Max 0902", "Alibaba"),
     "qwen3-7-max": ("qwen3-7-max", "Qwen3.7 Max", "Alibaba"),
     "qwen-3-7-max": ("qwen3-7-max", "Qwen3.7 Max", "Alibaba"),
     "qwen3-7-max-2026-05-20": ("qwen3-7-max", "Qwen3.7 Max", "Alibaba"),
@@ -160,21 +101,15 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "qwen3-6-plus": ("qwen3-6-plus", "Qwen3.6 Plus", "Alibaba"),
     "qwen-3-6-plus": ("qwen3-6-plus", "Qwen3.6 Plus", "Alibaba"),
     "qwen-3-6-27b": ("qwen3-6-27b", "Qwen3.6 27B", "Alibaba"),
-    "qwen-3-5-flash": ("qwen3-5-flash", "Qwen3.5-Flash", "Alibaba"),
     "qwen3-8-omni-flash": ("qwen3-8-omni-flash", "Qwen3.8 Omni Flash", "Alibaba"),
     "qwen4-max": ("qwen4-max", "Qwen4 Max", "Alibaba"),
     "qwen-4-max": ("qwen4-max", "Qwen4 Max", "Alibaba"),
     # 0731 是独立发布的新版本（OpenRouter / Hugging Face 都单独上架），不能并进 0423 原版
     "deepseek-v4-flash-0731": ("deepseek-v4-flash-0731", "DeepSeek V4 Flash 0731", "DeepSeek"),
     "deepseek-v4-flash-0423": ("deepseek-v4-flash", "DeepSeek V4 Flash", "DeepSeek"),
-    "claude-haiku-5-5": ("claude-haiku-5-5", "Claude Haiku 5.5", "Anthropic"),
-    "haiku-5-5": ("claude-haiku-5-5", "Claude Haiku 5.5", "Anthropic"),
-    "haiku-4-5": ("claude-haiku-4-5", "Claude Haiku 4.5", "Anthropic"),
-    "opus-4-8": ("claude-opus-4-8", "Claude Opus 4.8", "Anthropic"),
-    "o3-mini-2025-01-31": ("o3-mini", "o3-mini", "OpenAI"),
+    # OpenRouter 给原版 V4 Pro 补上了日期
+    "deepseek-v4-pro-0423": ("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek"),
     "kimi-k2-6": ("kimi-k2-6", "Kimi K2.6", "Moonshot AI"),
-    "kimi-2-5": ("kimi-k2-5", "Kimi K2.5", "Moonshot AI"),
-    "kimi-k2-5": ("kimi-k2-5", "Kimi K2.5", "Moonshot AI"),
     "grok4-7": ("grok-4-7", "Grok 4.7", "xAI"),
     "grok-4-7": ("grok-4-7", "Grok 4.7", "xAI"),
     "minimax-m3": ("minimax-m3", "MiniMax M3", "MiniMax"),
@@ -184,9 +119,9 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "qwen3-6-max": ("qwen3-6-max", "Qwen3.6 Max", "Alibaba"),
     "qwen3-6-max-preview": ("qwen-3-6-max-preview", "Qwen 3.6 Max (Preview)", "Alibaba"),
     "qwen3-6-35b-a3b": ("qwen-3-6-35b-a3b", "Qwen 3.6 35B-A3B", "Alibaba"),
-    "qwen3-5-397b-a17b": ("qwen3-5-397b", "Qwen3.5 397B", "Alibaba"),
     "mistral-large-4-0": ("mistral-large-4", "Mistral Large 4", "Mistral AI"),
     "hy4-preview": ("hy4-preview", "Hy4 preview", "Tencent"),
+    "tencent-hy4-preview": ("hy4-preview", "Hy4 preview", "Tencent"),
     # AA 写作 "Tencent Hy4" / "Tencent Hy4 Flash"，Vals/OpenRouter 写作 "Hy4" / "Hy4 Flash"；注意与独立预发布版 hy4-preview 区分
     "tencent-hy4": ("hy4", "Hy4", "Tencent"),
     "tencent-hy4-flash": ("hy4-flash", "Hy4 Flash", "Tencent"),
@@ -199,9 +134,13 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "wonder-full": ("muse-wonder-full", "Muse Wonder Full", "Meta"),
     "muse-ember": ("muse-ember-1-0", "Muse Ember 1.0", "Meta"),
     "muse-ember-1-1": ("muse-ember-1-1", "Muse Ember 1.1", "Meta"),
-    # AA 写作 "Muse Glimmer" (30B)，OpenRouter/Tinybird/BenchLM 写作 "Muse Glimmer 30B"
+    # 初代 30B 有三种写法：Muse Glimmer / Muse Glimmer 1.0 / Muse Glimmer 30B；Vals 给 1.5 也带了 30B 尾巴
     "muse-glimmer": ("muse-glimmer-30b", "Muse Glimmer 30B", "Meta"),
+    "muse-glimmer-1-0": ("muse-glimmer-30b", "Muse Glimmer 30B", "Meta"),
     "muse-glimmer-30b": ("muse-glimmer-30b", "Muse Glimmer 30B", "Meta"),
+    "muse-glimmer-1-5-30b": ("muse-glimmer-1-5", "Muse Glimmer 1.5", "Meta"),
+    # Real-SWE 给初代补上了 1
+    "inkling-1": ("inkling", "Inkling", "Thinking Machines"),
     "inkling-small-2": ("inkling-2-small", "Inkling 2 Small", "Thinking Machines"),
     "inkling-2-small": ("inkling-2-small", "Inkling 2 Small", "Thinking Machines"),
     "swe-1-6": ("swe-1-6", "SWE-1.6", "Cognition"),
@@ -218,12 +157,21 @@ EXPLICIT_ALIASES: dict[str, tuple[str, str, str]] = {
     "daybreak-blue": ("gpt-6-sol-daybreak-blue", "GPT-6 Sol (Daybreak Blue)", "OpenAI"),
     "glm-5-1": ("glm-5-1", "GLM-5.1", "Z.ai"),
     "mimo-v2-6-pro": ("mimo-v2-6-pro", "MiMo-V2.6-Pro", "Xiaomi"),
+    # Aikido 的写法
+    "xiaomi-mimo-2-6-pro": ("mimo-v2-6-pro", "MiMo-V2.6-Pro", "Xiaomi"),
     "mimo-v2-6-flash": ("mimo-v2-6-flash", "MiMo-V2.6-Flash", "Xiaomi"),
     # OpenRouter/BenchLM 写作 Beam 1.0 501B-A23B（挂同一 AA 指数），Vals/AA 写作 Beam 1.0
     "beam-1-0": ("beam-1-0", "Beam 1.0", "Reflection AI"),
     "beam-1-0-501b-a23b": ("beam-1-0", "Beam 1.0", "Reflection AI"),
     # BenchLM 写作 Nemotron 3.5 Super VL 120B A12B，OpenRouter/AA 写作 Nemotron 3.5 Super VL
     "nemotron-3-5-super-vl-120b-a12b": ("nemotron-3-5-super-vl", "Nemotron 3.5 Super VL", "NVIDIA"),
+    # LiveBench 把版本号放在最后
+    "nemotron-super-vl-3-5": ("nemotron-3-5-super-vl", "Nemotron 3.5 Super VL", "NVIDIA"),
+}
+
+# 同一个名字先后指过两个版本：这一天之前测的，其实是前一个
+RENAMED_ON: dict[str, tuple[str, str, str]] = {
+    "mistral-large-4": ("2026-10-29", "mistral-large-4-preview", "Mistral Large 4 Preview"),
 }
 
 EFFORT_PATTERN = re.compile(
@@ -319,14 +267,6 @@ def normalize_harness(harness: str | None) -> str | None:
     key = re.sub(r"[-_\s]+", " ", base.strip().lower())
     canon = HARNESS_CANON.get(key, base.strip())
     return f"{canon}{sep}{tail}" if sep else canon
-
-
-def harness_family(harness: str | None) -> str | None:
-    """Harness name without version / provider tails ('Claude Code / DeepSeek API' -> 'Claude Code')."""
-    norm = normalize_harness(harness)
-    if not norm:
-        return None
-    return re.split(r"\s+[·/]\s+", norm)[0].strip() or None
 
 
 def normalize_effort(effort: str | None) -> str | None:
@@ -471,13 +411,8 @@ class ModelNormalizer:
             grp, org = self.epoch_version_to_group[low]
             eff_m = EFFORT_PATTERN.search(text)
             effort = next((g for g in eff_m.groups() if g), None) if eff_m else None
-            # 手写别名优先：同一个版本串（如 mistral-large-4-0）不能这里归 Epoch 分组、别处归手写别名
-            ver_slug = slugify(text[: eff_m.start()] if eff_m else text)
-            if ver_slug in EXPLICIT_ALIASES:
-                cid, disp, canonical_org = EXPLICIT_ALIASES[ver_slug]
-            else:
-                slug = slugify(grp)
-                cid, disp, canonical_org = self.known_aliases.get(slug, (slug, grp, org))
+            slug = slugify(grp)
+            cid, disp, canonical_org = self.known_aliases.get(slug, (slug, grp, org))
             return cid, disp, canonical_org, effort, harness_hint, False
 
         is_agent_product = any(marker in low for marker in AGENT_PRODUCT_MARKERS)
@@ -515,8 +450,15 @@ class ModelNormalizer:
             harness = harness or "OpenCode"
             cleaned = cleaned[len("opencode-"):].strip()
 
-        # Peel trailing (MM/YY) benchmark date tags and AA '(..., Default Fallback)' markers cleanly
-        cleaned = re.sub(r"\s*\(\d{2}/\d{2}\)\s*$", "", cleaned).strip()
+        # 有的榜单只写 "Opus 5.6"，统一补成 "Claude Opus 5.6"
+        cleaned = re.sub(
+            r"^(?:Anthropic\s+)?(?=(?:Opus|Sonnet|Haiku|Fable|Mythos)\b)", "Claude ", cleaned, flags=re.I
+        )
+        # Endor Labs 写作 "Claude Opus 5.0"，别家都写 "Claude Opus 5"
+        cleaned = re.sub(r"^(Claude \w+ \d+)\.0$", r"\1", cleaned)
+
+        # Peel trailing (MM/YY) or (MM/DD/YY) benchmark date tags and AA '(..., Default Fallback)' markers cleanly
+        cleaned = re.sub(r"\s*\(\d{1,2}/\d{1,2}(?:/\d{2,4})?\)\s*$", "", cleaned).strip()
         cleaned = re.sub(r"\(\s*([^()]+?)\s*,\s*Default Fallback\s*\)$", r"(\1)", cleaned, flags=re.I).strip()
 
         # Peel quantization, effort/thinking tags, and parenthesized harness wrappers in one loop
@@ -557,14 +499,12 @@ class ModelNormalizer:
 
         # Strip duplicated org/wrapper prefixes while keeping canonical brand prefix intact
         cleaned = re.sub(
-            r"^(?:CodeArts-|Anthropic\s+|OpenAI\s+|Google\s+|Z\.ai\s+|Grok\s+|DeepSeek\s+|Qwen\s+|Mistral\s+)(?=(?:Claude|Fable|Opus|Sonnet|Haiku|GPT|o1|o3|o4|Gemini|GLM|Grok|DeepSeek|Qwen|Mistral|MiniMax))",
+            r"^(?:CodeArts-|Anthropic\s+|OpenAI\s+|Google\s+|Meta\s+|Z\.ai\s+|Grok\s+|DeepSeek\s+|Qwen\s+|Mistral\s+)(?=(?:Claude|GPT|o1|o3|o4|Gemini|Muse|GLM|Grok|DeepSeek|Qwen|Mistral|MiniMax))",
             "",
             cleaned,
             flags=re.I,
         )
         harness = normalize_harness(harness)
-        if cleaned.lower().startswith("anthropic ") and not cleaned.lower().startswith("anthropic claude"):
-            cleaned = "Claude " + cleaned[len("anthropic "):].strip()
 
         slug = slugify(cleaned)
         if slug in self.known_aliases:

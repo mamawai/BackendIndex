@@ -1,292 +1,212 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
-import { BENCHMARK_DESC_EN, CATEGORY_I18N, useLang } from "@/lib/i18n";
-import type { BenchmarkMeta, CategoryId, SnapshotData } from "@/lib/types";
-import { ScoringFlow } from "./ScoringFlow";
+import type { CSSProperties } from "react";
+import { categoryIds, countedTaskSets, weightColumns } from "@/lib/board";
+import { formatDay, percent } from "@/lib/format";
+import { useLang } from "@/lib/i18n";
+import type { Benchmark, Snapshot } from "@/lib/types";
 
-interface MethodologyViewProps {
-  snapshot: SnapshotData;
-}
+const vars = (v: Record<string, string | number>) => v as CSSProperties;
 
-const TIER_BADGE: Record<string, string> = {
-  S: "tag o",
-  A: "tag",
-  B: "tag",
-};
+export function MethodologyView({ snapshot }: { snapshot: Snapshot }) {
+  const { lang, viewLabel, tx } = useLang();
+  const { rules, validation: v, summary } = snapshot;
+  const cats = categoryIds(snapshot);
+  const sets = countedTaskSets(snapshot);
+  const months = Math.round(rules.max_model_age_days / 30.4);
 
-export function MethodologyView({ snapshot }: MethodologyViewProps) {
-  const { lang, catLabel, tx } = useLang();
-  const rules = snapshot.rules;
-  const benchmarks = Object.values(snapshot.benchmarks).sort((a, b) => {
-    const tierOrder = { S: 0, A: 1, B: 2 };
-    if (tierOrder[a.tier] !== tierOrder[b.tier]) return tierOrder[a.tier] - tierOrder[b.tier];
-    if (a.scored !== b.scored) return a.scored ? -1 : 1;
-    return a.name.localeCompare(b.name);
-  });
-
-  const categories = Object.keys(snapshot.categories) as CategoryId[];
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
-  const sw = rules.source_weights;
-
-  const freshnessCell = (b: BenchmarkMeta) => {
-    if (!b.scored) {
-      return b.last_activity ? (
-        <span className="font-mono text-[10.5px] text-[var(--color-muted-foreground)]">{b.last_activity}</span>
-      ) : (
-        <span className="text-[var(--color-faint)]">—</span>
-      );
-    }
-    const label =
-      b.freshness === "current"
-        ? tx("现役", "Active")
-        : b.freshness === "archived"
-          ? tx("已归档", "Archived")
-          : b.freshness === "unknown"
-            ? tx("无日期", "No date")
-            : tx("超 30 天", ">30d");
-    const cls = b.freshness === "current" ? "tag g" : "tag w";
-    return (
-      <div className="flex flex-col items-end gap-0.5">
-        <span className={cls}>{label}</span>
-        {b.last_activity && (
-          <span className="font-mono text-[10px] text-[var(--color-faint)]">
-            {b.last_activity}
-            {b.age_days !== null ? tx(` · ${b.age_days} 天前`, ` · ${b.age_days}d ago`) : ""}
-          </span>
-        )}
-      </div>
-    );
-  };
+  const reason = (b: Benchmark) =>
+    b.status === "stale"
+      ? tx(`停更了，最新只测到 ${b.newest_model}`, `Gone quiet, last tested ${b.newest_model}`)
+      : b.status === "claims_only"
+        ? tx("只有厂商自己报的成绩", "Only the makers' own claims")
+        : b.status === "too_few"
+          ? tx("测过的现役模型太少", "Too few current models tested")
+          : tx("没有现役模型的成绩", "No results for current models");
+  const leftOut = [
+    ...Object.values(snapshot.benchmarks)
+      .filter((b) => b.status !== "counted")
+      .map((b) => ({ name: b.name, url: b.url, why: reason(b) })),
+    ...snapshot.left_out.map((t) => ({ name: t.name, url: t.url, why: t[lang] })),
+  ];
 
   return (
-    <div className="space-y-8">
-      <div className="border-b border-[var(--color-border)] pb-5">
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--color-foreground)] sm:text-[28px]">
-          {tx("打分方法与权重体系", "Scoring Methodology & Weights")}
-        </h1>
-        <p className="mt-1.5 max-w-3xl text-xs text-[var(--color-muted-foreground)] sm:text-sm">
-          {tx(
-            "BackendIndex 不自己跑私有题库，每条成绩都能溯源到原站，没测过的维度不编分数；在 6 个后端工程维度上分别做 2PL IRT 校准，再汇总成综合分。",
-            "BackendIndex runs no private evals, every score links back to its source, and untested dimensions never get a made-up score. Each of the 6 backend dimensions is calibrated separately with 2PL IRT, then combined."
-          )}
-        </p>
-      </div>
-
-      {/* 计分流程总图 + 真实模型示例 */}
-      <ScoringFlow snapshot={snapshot} />
-
-      {/* 3 Core Principles */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="blk p-5">
-          <div className="font-mono text-xs font-medium text-[var(--color-primary)]">
-            01 · {tx("数据驱动 2PL IRT", "Data-Driven 2PL IRT")}
-          </div>
-          <h3 className="mt-2 text-sm font-semibold text-[var(--color-foreground)]">
-            {tx("让数据自己决定基准话语权", "Let Data Weight Benchmarks via Discrimination")}
-          </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-            {tx(
-              "v4 彻底取消人工 S/A/B 档位倍权与日历时间衰减：每个维度单独用边际最大似然拟合两参数 IRT（区分度 a 限制在 0.25–1.45），高信噪比基准自然获得更高的 Fisher 信息量（∝ a²），低区分度噪声基准自动降权，不从其它维度借分。各维度再用全部共同模型按测量精度加权（并补偿单基准后验收缩）对齐到仓库研发刻度，映射为 0–100 分。",
-              "v4 removes manual S/A/B tier multipliers and calendar decay: each dimension fits its own 2PL IRT via marginal maximum likelihood (a ∈ [0.25, 1.45]), so clean benchmarks naturally earn higher Fisher information (∝ a²) while noisy benchmarks are automatically down-weighted. Dimensions link onto the Repo scale via precision-weighted alignment on shared models."
-            )}
-          </p>
-        </div>
-
-        <div className="blk p-5">
-          <div className="font-mono text-xs font-medium text-[var(--color-gain)]">
-            02 · {tx("严格卫生筛选与客观防重复", "Strict Hygiene & Anti-Duplication")}
-          </div>
-          <h3 className="mt-2 text-sm font-semibold text-[var(--color-foreground)]">
-            {tx("宁缺毋滥：直接淘汰毒源与僵尸榜", "Prune Broken & Zombie Feeds, Keep Provenance Clean")}
-          </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-            {tx(
-              `直接清理高拒答失真源（如 Vals Cyber、AA Cyber）、不连通僵尸源与长期停更化石榜；优质民间高鲜度评测（如致知 Debug/Optimization 单题实战）经筛选后仅进对照轨供台账参考、不污染主分。入模仅保留客观防重复与卫生规则：维护方/独立实测 ×${sw.benchmark_run}，厂商自报/转引半权 ×${sw.lab_reported}；同题集拆权、单一来源占比封顶 40%–45%、附带 stderr 观测按方差衰减；剔除定制 SQL Agent、Tinybird 完成率 <50% 及 AA 安全拒答率 >50% 的失真运行。`,
-              `Refusal-distorted (e.g. Vals Cyber, AA Cyber), disconnected, and long-dead feeds are pruned outright; curated high-freshness community benchmarks (e.g. Zhizhi Debug/Optimization) enter only as non-IRT references. Scored runs keep only objective safeguards: ×${sw.benchmark_run} independent vs ×${sw.lab_reported} self-reported, shared-question overlap splits, 40–45% family caps, stderr precision attenuation, and filtering of bespoke SQL agents, <50% Tinybird runs, and >50% AA refusal runs.`
-            )}
-          </p>
-        </div>
-
-        <div className="blk p-5">
-          <div className="font-mono text-xs font-medium text-[var(--color-warning)]">
-            03 · {tx("等权六维与经验贝叶斯", "Equal 6D & Empirical Bayes")}
-          </div>
-          <h3 className="mt-2 text-sm font-semibold text-[var(--color-foreground)]">
-            {tx("零主观默认配比，取消 2 分冒泡补丁", "Zero Subjective Default Ratios, No 2-pt Bubble Guard")}
-          </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-            {tx(
-              `默认总榜采用完全客观的六维等权（各 1/6，原后端侧重配比保留在权重面板预设中），并取消硬编码的 2 分冒泡保护、严格按统计估分排序。合成综合分时，跨维结构标准差 τ₀（当前由数据自动估得 ${rules.reliability_tau ?? 5.5}）不再写死常数，各维按经验贝叶斯信度 r = τ₀² / (τ₀² + SE²) 连续融合实测与跨维基线；已测维度不到权重 ${pct(rules.min_coverage)}（等权下 < 4 维）标为“数据不全”，名次前加 ≈ 并给出区间名次范围。`,
-              `The default board uses strictly equal 1/6 weights across all 6 dimensions (backend-focused ratios remain a preset) and removes the hard-coded 2-pt bubble guard in favor of strict statistical ranking. Overall synthesis estimates τ₀ directly from data (currently ${rules.reliability_tau ?? 5.5}) and blends measured scores with cross-dimension baselines via Empirical Bayes reliability r = τ₀² / (τ₀² + SE²). Models covering < ${pct(rules.min_coverage)} (< 4 dims under equal weights) are flagged incomplete with ≈ ranks.`
-            )}
-          </p>
-        </div>
-      </div>
-
-      {/* Category Weights */}
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">
-          {tx("六大后端维度默认权重（等权 1/6）", "Default 6-Dimension Weights (Equal 1/6)")}
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((cid) => {
-            const cat = snapshot.categories[cid];
-            const bmCount = Object.keys(cat.irt_benchmarks || {}).length;
-            return (
-              <div key={cid} className="blk p-4">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[13px] font-semibold text-[var(--color-foreground)]">
-                    {catLabel(cid)}
-                  </span>
-                  <span className="font-mono text-lg font-medium text-[var(--color-primary)]">
-                    {(cat.weight * 100).toFixed(1)}%
-                  </span>
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  {lang === "en" ? CATEGORY_I18N[cid]?.descEn ?? cat.description : cat.description}
-                </p>
-                <div className="mt-2.5 font-mono text-[10.5px] text-[var(--color-faint)]">
-                  {tx(`参与 IRT 校准基准：${bmCount} 项`, `Calibrated benchmarks: ${bmCount}`)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Benchmark Tier & IRT Registry */}
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-[var(--color-foreground)]">
-            {tx(
-              `全量追踪基准清单（${benchmarks.length} 项：${snapshot.summary.scored_benchmarks} 项计分 + ${benchmarks.length - snapshot.summary.scored_benchmarks} 项对照）`,
-              `Tracked Benchmarks (${benchmarks.length}: ${snapshot.summary.scored_benchmarks} scored + ${benchmarks.length - snapshot.summary.scored_benchmarks} ref)`
-            )}
-          </h2>
-          <span className="text-xs text-[var(--color-muted-foreground)]">
-            {tx(
-              "注：S/A/B 仅标识题目类型，v4 不附加人工倍权；实际拟合话语权由右侧 IRT 区分度自动决定。",
-              "Note: S/A/B labels scope only (no manual multiplier in v4); actual fit weight is driven by IRT discrimination."
-            )}
-          </span>
-        </div>
-
-        <div className="blk p-3">
-          <div className="overflow-x-auto">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>{tx("定位", "Scope")}</th>
-                  <th>{tx("基准名称与说明", "Benchmark & Scope")}</th>
-                  <th>{tx("所属维度", "Dimension")}</th>
-                  <th className="text-right">{tx("计分模式", "Mode")}</th>
-                  <th className="text-right">{tx("活跃度监测", "Activity")}</th>
-                  <th className="text-right">{tx("IRT 难度 / 区分度", "IRT Diff / Disc")}</th>
-                  <th className="text-right">{tx("IRT 校准模型数", "IRT Models")}</th>
-                  <th className="text-right">{tx("原站", "Source")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {benchmarks.map((b) => {
-                  const params = snapshot.categories[b.category]?.irt_benchmarks?.[b.id];
-                  return (
-                    <tr key={b.id}>
-                      <td>
-                        <span className={TIER_BADGE[b.tier]}>Tier {b.tier}</span>
-                      </td>
-                      <td>
-                        <div className="flex flex-wrap items-center gap-1.5 font-medium text-[var(--color-foreground)]">
-                          <span>{b.name}</span>
-                          {!b.scored && (
-                            <span className="tag w">
-                              {b.source_family.includes("Zhizhi")
-                                ? tx("民间高鲜度对照", "Community Ref")
-                                : tx("仅对照参考", "Ref Only")}
-                            </span>
-                          )}
-                          {b.scored && b.core === false && <span className="tag">{tx("辅助子项", "Auxiliary")}</span>}
-                          {b.scored && b.comparable === false && (
-                            <span
-                              className="tag w"
-                              title={tx(
-                                "和本维度主榜共同模型不足，没法放在同一把尺子上比，成绩只留在台账里",
-                                "Too few shared models with this dimension's main set; kept in the ledger only"
-                              )}
-                            >
-                              {tx("不连通 · 未计分", "Disconnected · not scored")}
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-0.5 text-[11.5px] text-[var(--color-muted-foreground)]">
-                          {lang === "en" ? BENCHMARK_DESC_EN[b.id] ?? b.description : b.description}
-                        </div>
-                      </td>
-                      <td className="text-xs text-[var(--color-muted-foreground)]">{catLabel(b.category)}</td>
-                      <td className="text-right font-mono font-medium tabular-nums text-[var(--color-foreground)]">
-                        {b.scored ? tx("IRT 自动定权", "IRT Auto") : "Ref"}
-                      </td>
-                      <td className="text-right">{freshnessCell(b)}</td>
-                      <td className="text-right font-mono text-[11px] tabular-nums text-[var(--color-muted-foreground)]">
-                        {params
-                          ? `${params.difficulty >= 0 ? "+" : ""}${params.difficulty.toFixed(2)} / ${params.discrimination.toFixed(2)}`
-                          : "—"}
-                      </td>
-                      <td className="text-right font-mono tabular-nums text-[var(--color-muted-foreground)]">
-                        {params ? params.n_models : "—"}
-                      </td>
-                      <td className="text-right">
-                        <a
-                          href={b.source_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="ib inline-flex"
-                          aria-label={tx(`打开 ${b.name} 原站`, `Open ${b.name} source`)}
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* Source Health */}
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">
-          {tx(`ETL 数据管道健康状态（${snapshot.method}）`, `ETL Pipeline Health (${snapshot.method})`)}
-        </h2>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-          {Object.entries(snapshot.source_health).map(([src, info]) => (
-            <div key={src} className="blk p-3.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="truncate font-mono text-[11px] font-medium text-[var(--color-foreground)]"
-                  title={src}
-                >
-                  {src}
-                </span>
-                {info.status === "ok" ? (
-                  <span className="lamp-dot shrink-0" />
-                ) : (
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--color-loss)]" />
-                )}
-              </div>
-              <div className="mt-1 font-mono text-[10.5px] text-[var(--color-muted-foreground)]">
-                {info.status !== "ok"
-                  ? tx("抓取失败", "fetch failed")
-                  : info.observations !== undefined
-                    ? `${info.observations} obs`
-                    : "ok"}
-              </div>
+    <>
+      <section className="sky night">
+        <h1 className="h-page shell">{tx("怎么算的", "How it works")}</h1>
+        <div className="shell mt-10 grid gap-x-14 gap-y-9 md:grid-cols-3">
+          {[
+            [
+              summary.results.toLocaleString("en-US"),
+              tx("条独立实测成绩。厂商自己报的，一条都不算。", "independent results. What makers claim themselves never counts."),
+            ],
+            [
+              percent(v.hidden_test_accuracy),
+              tx(
+                "的猜测是对的。我们藏起一项测试，用其余的去猜两个模型谁在上面考得更好。抛硬币只能猜对 50%。",
+                "of our guesses are right. We hide one test, then use the others to guess which of two models did better on it. A coin toss gets 50%."
+              ),
+            ],
+            [
+              tx(`${months} 个月`, `${months} months`),
+              tx("发布超过这么久的模型就下榜，被厂商停用的也下榜。", "is the oldest a model can be. Retired models leave the board too."),
+            ],
+          ].map(([big, text]) => (
+            <div key={text}>
+              <div className="h-page">{big}</div>
+              <p className="mt-2 max-w-[32ch] text-[17px] text-ink-2">{text}</p>
             </div>
           ))}
         </div>
       </section>
-    </div>
+
+      <section className="shell mt-14">
+        <h2 className="h-section">{tx("权重固定", "The weights are fixed")}</h2>
+        <div className="shares mt-5" style={vars({ "--cols": weightColumns(snapshot) })}>
+          {cats.map((c) => (
+            <div key={c} style={{ background: `var(--${c}-fill)` }}>
+              <h3 className="text-[19px]">{viewLabel(c)}</h3>
+              <div className="h-page">{percent(snapshot.categories[c].weight)}</div>
+            </div>
+          ))}
+        </div>
+        <details className="more mt-5">
+          <summary>{tx("为什么是这个比例？", "Why these numbers?")}</summary>
+          <p className="prose mt-3 text-ink-2">
+            {tx(
+              "按开发者的时间花在哪来定：两份公开调查取平均，凑成整数。它们都不是专门调查后端的，也没有把数据库单列出来，所以只能算大致的依据。",
+              "They follow where developers spend their time: the average of two public surveys, rounded. Neither is about backend only or lists database work separately, so take them as a rough guide."
+            )}
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="list max-w-[760px]">
+              <thead>
+                <tr>
+                  <th />
+                  {cats.map((c) => (
+                    <th key={c}>{viewLabel(c)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {snapshot.weight_sources.map((s) => (
+                  <tr key={s.name}>
+                    <td>
+                      <a className="link font-bold" href={s.url} target="_blank" rel="noreferrer">
+                        {s.name}
+                      </a>
+                      <span className="block text-[13px] text-ink-3">{s[lang]}</span>
+                    </td>
+                    {cats.map((c) => (
+                      <td key={c}>{percent(s.shares[c])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="prose mt-4 text-ink-2">
+            {tx(
+              `换成三等分，或者让任何一项占一半，前 20 名里最多也只挪 ${v.weight_shift} 位。`,
+              `With equal thirds, or any one area at half, no model in the top 20 moves more than ${v.weight_shift} places.`
+            )}
+          </p>
+        </details>
+        <details className="more">
+          <summary>{tx("分数具体怎么来的？", "How is a score worked out?")}</summary>
+          <ol className="prose mt-3 list-decimal space-y-2 pl-5 text-ink-2">
+            <li>
+              {tx(
+                `只收最近 ${rules.max_test_age_days} 天还在测新模型的测试；同一套题被几家重跑，只算一次。`,
+                `Only tests that tried a new model in the last ${rules.max_test_age_days} days count, and a set of questions counts once, however many labs reran it.`
+              )}
+            </li>
+            <li>
+              {tx(
+                "每项测试有多难、有多准，从所有成绩里一起算出来。总和别人对不上的测试，影响自动变小。",
+                "How hard and how reliable each test is comes from all the results together. A test that keeps disagreeing with the rest counts for less."
+              )}
+            </li>
+            <li>
+              {tx(
+                "分数是 0 到 100：假如把榜上所有测试都考一遍，平均能通过百分之多少。",
+                "A score runs from 0 to 100: the share of tasks a model would pass on average if it sat every test here."
+              )}
+            </li>
+            <li>{tx("三个维度都考过，才有名次。", "A model gets a rank once it has been tested in all three areas.")}</li>
+          </ol>
+        </details>
+      </section>
+
+      <section className="shell mt-16">
+        <h2 className="h-section">{tx(`${sets.length} 项测试`, `${sets.length} tests`)}</h2>
+        {cats.map((c) => (
+          <div key={c} className="mt-7">
+            <h3 className="text-[19px]">
+              <span className="swatch" style={vars({ "--hue": `var(--${c})` })} />
+              {viewLabel(c)}
+            </h3>
+            <table className="list mt-2">
+              <tbody>
+                {sets
+                  .filter((s) => s.category === c)
+                  .map((s) => (
+                    <tr key={s.id}>
+                      <td className="w-[26%] min-w-[130px]">
+                        <a className="link font-bold" href={snapshot.benchmarks[s.id].url} target="_blank" rel="noreferrer">
+                          {s.name}
+                        </a>
+                      </td>
+                      <td className="text-ink-2">
+                        {snapshot.benchmarks[s.id][lang]}
+                        {!snapshot.benchmarks[s.id].public_tasks && (
+                          <span className="tag">{tx("题目不公开", "private questions")}</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+
+        <details className="more mt-8">
+          <summary>{tx(`看过但没收的 ${leftOut.length} 项测试`, `${leftOut.length} tests we left out, and why`)}</summary>
+          <table className="list mt-3">
+            <tbody>
+              {leftOut.map((t) => (
+                <tr key={t.name}>
+                  <td className="w-[26%] min-w-[130px]">
+                    <a className="link font-bold" href={t.url} target="_blank" rel="noreferrer">
+                      {t.name}
+                    </a>
+                  </td>
+                  <td className="text-ink-2">{t.why}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+        {snapshot.pending.length > 0 && (
+          <details className="more">
+            <summary>
+              {tx(`还在等成绩的 ${snapshot.pending.length} 个新模型`, `${snapshot.pending.length} new models waiting for results`)}
+            </summary>
+            <table className="list mt-3">
+              <tbody>
+                {snapshot.pending.map((p) => (
+                  <tr key={p.name}>
+                    <td className="w-[26%] min-w-[130px] font-bold">{p.name}</td>
+                    <td className="text-ink-2">
+                      {p.lab}, {formatDay(p.released, lang)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        )}
+      </section>
+    </>
   );
 }

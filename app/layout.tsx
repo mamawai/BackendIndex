@@ -1,26 +1,32 @@
-import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Red_Hat_Display, Red_Hat_Text } from "next/font/google";
+import { LANG_STORAGE_KEY } from "@/lib/lang-detect";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const display = Red_Hat_Display({ subsets: ["latin"], weight: "variable", variable: "--font-rh-display" });
+const text = Red_Hat_Text({ subsets: ["latin"], weight: "variable", variable: "--font-rh-text" });
 
 export const metadata: Metadata = {
-  title: "BackendIndex · 后端代码能力独立综合指数",
-  description:
-    "汇总全球主流独立后端与系统工程评测基准，基于 2PL IRT 校准的多维后端大模型排行榜与证据溯源平台。",
+  description: "写后端，哪个 AI 最强？只用独立实测的成绩，给现役大模型排名。",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+/** 手机浏览器顶上那一条，跟首屏的夜空同色 */
+export const viewport: Viewport = { themeColor: "#050824" };
+
+// 首屏画出来之前就定好主题。服务器给的总是中文排名页，要换语言或换页面的先藏一下，换好再露面
+const boot = `(function(){var d=document.documentElement,t=null,l=null;
+try{t=localStorage.getItem("${THEME_STORAGE_KEY}");l=localStorage.getItem("${LANG_STORAGE_KEY}")}catch(e){}
+if(t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)d.classList.add("dark");
+if(location.search||(l?l==="en":!/^(zh|cmn)/i.test(navigator.language)))d.dataset.switching=""})()`;
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={`dark ${inter.variable} ${mono.variable}`} suppressHydrationWarning>
-      <body className="min-h-screen font-sans selection:bg-sky-500/20 selection:text-sky-300">
-        {children}
-      </body>
+    <html lang="zh-CN" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: boot }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
