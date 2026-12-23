@@ -50,11 +50,6 @@ html.dark,
   inherits: true;
   initial-value: 0px;
 }
-@property --spire {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
 @property --water {
   syntax: "<length>";
   inherits: true;
@@ -223,7 +218,6 @@ html.dark,
   /* ---- 首屏：夜里的一座城 ---- */
   .hero {
     --stage: clamp(190px, 29svh, 340px);
-    --spire: clamp(44px, 7svh, 74px);
     --water: clamp(52px, 8svh, 92px);
     --front: clamp(92px, 14.5vw, 200px);
     position: relative;
@@ -252,7 +246,7 @@ html.dark,
   }
   .podium {
     position: relative;
-    height: calc(var(--water) + var(--stage) + var(--spire) + clamp(84px, 7.6vw, 108px));
+    height: calc(var(--water) + var(--stage) + clamp(126px, 10.8vw, 154px));
   }
   /* 牌子连着楼一起算一个按钮 */
   .podium button {
@@ -260,7 +254,7 @@ html.dark,
     bottom: 0;
     left: calc(50% + var(--slot, 0) * var(--front));
     width: var(--front);
-    padding-bottom: calc(var(--water) + var(--stage) * var(--tall) + var(--lift, 12px));
+    padding-bottom: calc(var(--water) + var(--stage) * var(--tall) + 12px);
     translate: -50%;
     font: 800 clamp(14px, 1.5vw, 19px) / 1.15 var(--font-display);
     letter-spacing: -0.015em;
@@ -271,9 +265,6 @@ html.dark,
   }
   .podium li:nth-child(3) {
     --slot: 1;
-  }
-  .podium li:first-child {
-    --lift: calc(var(--spire) + 6px);
   }
   .podium-name {
     display: block;
@@ -288,19 +279,20 @@ html.dark,
     font-size: 1.5em;
     letter-spacing: -0.03em;
   }
-  /* 冠军的名字比楼宽，往两边一起探出去 */
+  /* 冠军的名字比楼宽，往两边一起探出去；抬高一点，不碰两边的名字 */
   .podium li:first-child .podium-name {
     position: relative;
     left: 50%;
     width: max-content;
     max-width: calc(100vw - 32px);
+    margin-bottom: 20px;
     translate: -50%;
     font-weight: 900;
     font-size: clamp(26px, 3.6vw, 48px);
     letter-spacing: -0.03em;
   }
   .podium li:first-child b {
-    font-size: clamp(20px, 2.2vw, 30px);
+    font-size: clamp(32px, 2.9vw, 42px);
   }
   .hero-tip {
     position: absolute;
@@ -1321,9 +1313,9 @@ html.dark,
 
 /* 屏幕窄，放不下整张表：一行变成一张小卡，单维度时只留名次、模型和分数 */
 @media (max-width: 1000px) {
-  /* 两边的名字会折行，塔尖高一点，冠军的牌子才碰不到它们 */
-  .hero {
-    --spire: 90px;
+  /* 两边的名字会折行，冠军的名字得再高一点 */
+  .podium li:first-child .podium-name {
+    margin-bottom: 24px;
   }
   .board,
   .board thead,

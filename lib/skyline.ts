@@ -106,7 +106,7 @@ function levelOf(seed: number, mood: number): number {
   return v < 0.2 ? 0 : v < 0.48 ? 1 : v < 0.78 ? 2 : 3;
 }
 
-/** 首屏的夜景。尺寸从首屏的样式变量里读：--stage 冠军的楼高，--spire 塔尖，--water 水面，--front 前三名一栋占多宽 */
+/** 首屏的夜景。尺寸从首屏的样式变量里读：--stage 冠军的楼高，--water 水面，--front 前三名一栋占多宽 */
 export class City {
   private ctx: CanvasRenderingContext2D;
   /** 楼单独画在一层上，平时只改其中几扇窗，不用整座城重画 */
@@ -114,7 +114,7 @@ export class City {
   private glow = document.createElement("canvas");
   private blocks: Block[] = [];
   private best = 1;
-  private size = { w: 0, h: 0, dpr: 1, stage: 0, spire: 0, water: 0, front: 0 };
+  private size = { w: 0, h: 0, dpr: 1, stage: 0, water: 0, front: 0 };
   private born = 0;
   private changed = 0;
   private last = 0;
@@ -225,7 +225,7 @@ export class City {
     const px = (name: string) => parseFloat(css.getPropertyValue(name));
     const { clientWidth: w, clientHeight: h } = this.hero;
     const dpr = Math.min(window.devicePixelRatio, 2);
-    this.size = { w, h, dpr, stage: px("--stage"), spire: px("--spire"), water: px("--water"), front: px("--front") };
+    this.size = { w, h, dpr, stage: px("--stage"), water: px("--water"), front: px("--front") };
     for (const layer of [this.canvas, this.walls]) {
       layer.width = w * dpr;
       layer.height = h * dpr;
@@ -349,7 +349,7 @@ export class City {
     }
   }
 
-  /** 合成一帧：星星、探照灯、楼、水里的倒影、灯光的晕 */
+  /** 合成一帧：星星、冠军背后的光、楼、水里的倒影、灯光的晕 */
   private compose(now: number) {
     const { ctx, glow, lit } = this;
     const { w, h, water } = this.size;
@@ -357,7 +357,7 @@ export class City {
     const t = this.still ? 0 : now / 1000;
     ctx.clearRect(0, 0, w, h);
     this.stars(t, ground);
-    this.crown(t, ground, now);
+    this.halo(ground, now);
     ctx.drawImage(this.walls, 0, 0, w, h);
     this.dim = this.still ? this.dimTo : mix(this.dim, this.dimTo, 0.3);
     this.mirror(0, w, 0.9 - 0.65 * this.dim, t);
@@ -411,38 +411,19 @@ export class City {
     ctx.globalAlpha = 1;
   }
 
-  /** 冠军独有的塔尖和两束探照灯 */
-  private crown(t: number, ground: number, now: number) {
+  /** 冠军背后一团柔和的光，灯亮得差不多了才慢慢浮出来 */
+  private halo(ground: number, now: number) {
     const { ctx } = this;
-    const { w, front, stage, spire } = this.size;
-    const middle = w / 2;
-    const roof = ground - stage * this.grown(now);
-    const on = this.still ? 1 : ease((now - this.born - 1100) / 900);
-
-    ctx.globalCompositeOperation = "lighter";
-    for (const side of [-1, 1]) {
-      const x = middle + side * front * 0.2;
-      const reach = roof + 60;
-      const lean = Math.tan(side * (0.4 + 0.1 * Math.sin(t * 0.4 + side))) * reach;
-      const beam = ctx.createLinearGradient(x, roof, x + lean, roof - reach);
-      beam.addColorStop(0, `rgb(190 214 255 / ${0.4 * on})`);
-      beam.addColorStop(1, "rgb(190 214 255 / 0)");
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(x - 3, roof + 15);
-      ctx.lineTo(x + 3, roof + 15);
-      ctx.lineTo(x + lean + reach * 0.1, roof - reach);
-      ctx.lineTo(x + lean - reach * 0.1, roof - reach);
-      ctx.fill();
-    }
-    ctx.globalCompositeOperation = "source-over";
-
-    ctx.fillStyle = "#cfe0ff";
-    ctx.beginPath();
-    ctx.moveTo(middle - 5, roof);
-    ctx.lineTo(middle - 0.75, roof - spire * on);
-    ctx.lineTo(middle + 0.75, roof - spire * on);
-    ctx.lineTo(middle + 5, roof);
-    ctx.fill();
+    const { w, front, stage } = this.size;
+    const x = w / 2;
+    const y = ground - stage;
+    const r = front * 2.1;
+    const on = this.still ? 1 : ease((now - this.born - 900) / 1600);
+    const light = ctx.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, `rgb(178 190 255 / ${0.5 * on})`);
+    light.addColorStop(0.4, `rgb(140 150 255 / ${0.22 * on})`);
+    light.addColorStop(1, "rgb(120 130 255 / 0)");
+    ctx.fillStyle = light;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 }
