@@ -93,8 +93,11 @@ html.dark,
   html:has(dialog[open]) {
     overflow: hidden;
   }
+  /* 内容再短，页脚也在屏幕最底下 */
   body {
     position: relative;
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     background: var(--paper);
     color: var(--ink);
@@ -1177,6 +1180,72 @@ html.dark,
     max-width: 66ch;
   }
 
+  /* ---- 页脚：天亮了，还是首屏那座城 ---- */
+  .dawn {
+    overflow: hidden;
+    background:
+      radial-gradient(
+        circle min(420px, 66vw) at 50% 100%,
+        #fff6cf,
+        #ffe9a6 16%,
+        rgb(255 196 140 / 0.8) 34%,
+        rgb(255 143 181 / 0.42) 60%,
+        rgb(170 90 200 / 0)
+      ),
+      linear-gradient(#0d1552, #2b2f90 36%, #8a56b6 62%, #ff8fb5 84%, #ffc58a);
+  }
+  .dawn nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 14px 32px;
+    padding-block: 44px clamp(56px, 7vw, 100px);
+  }
+  .dawn nav button {
+    font: 800 clamp(22px, 2.6vw, 36px) / 1.2 var(--font-display);
+    letter-spacing: -0.025em;
+    text-decoration: underline 3px transparent;
+    text-underline-offset: 7px;
+    transition: text-decoration-color 0.18s;
+  }
+  .dawn nav button:hover {
+    text-decoration-color: currentColor;
+  }
+  .dawn svg {
+    display: block;
+    width: 100%;
+    height: clamp(84px, 9vw, 140px);
+    fill: var(--paper);
+  }
+  .dawn .lights {
+    fill: #ffd95a;
+  }
+  .dawn-foot {
+    margin-top: -1px;
+    padding-block: 15px max(20px, env(safe-area-inset-bottom));
+    background: var(--paper);
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .dawn-foot .shell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 26px;
+  }
+  .dawn-foot span:first-child {
+    margin-right: auto;
+  }
+  .dawn-foot a:hover,
+  .dawn-foot button:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* 对比条浮在最底下时，给它让出地方 */
+  footer:has(~ .tray) .dawn-foot {
+    padding-bottom: 90px;
+  }
+
   /* 数字一样宽，竖着才对得齐 */
   .podium b,
   .c-rank,
@@ -1246,6 +1315,10 @@ html.dark,
   .hero {
     --stage: clamp(170px, 25svh, 240px);
   }
+  .dawn nav {
+    flex-direction: column;
+    align-items: start;
+  }
   .hero,
   .sky {
     padding-top: 124px;
@@ -1313,6 +1386,9 @@ html.dark,
 
 /* 屏幕窄，放不下整张表：一行变成一张小卡，单维度时只留名次、模型和分数 */
 @media (max-width: 1000px) {
+  .dawn-foot span:first-child {
+    width: 100%;
+  }
   /* 两边的名字会折行，冠军的名字得再高一点 */
   .podium li:first-child .podium-name {
     margin-bottom: 24px;

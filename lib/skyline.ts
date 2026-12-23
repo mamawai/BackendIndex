@@ -92,6 +92,35 @@ function lookOf(order: number): Look {
   };
 }
 
+/** 页脚里同一座城的剪影，和几盏还没关的灯，画在 1000×100 的格子里。scores 按名次排 */
+export function silhouette(scores: number[]): { city: string; lights: string } {
+  const front = 62;
+  const rest = (500 - front * 1.5) / Math.ceil((scores.length - 3) / 2);
+  const rect = (x: number, y: number, w: number, h: number) =>
+    `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}z`;
+  let city = "";
+  let lights = "";
+  scores.forEach((score, order) => {
+    const slot = Math.ceil(order / 2);
+    const out = order < 3 ? slot * front : front * 1.5 + (slot - 1.5) * rest;
+    const middle = 500 + (order % 2 ? -out : out);
+    const w = (order < 3 ? front : rest) * 0.88;
+    const height = (score / scores[0]) * 100;
+    let from = 0;
+    for (const [down, inset] of [...lookOf(order).steps, [0, 0]]) {
+      city += rect(middle - w / 2 + w * inset, 100 - height + from, w * (1 - 2 * inset), height - from);
+      from = down * 0.4;
+    }
+    // 前三名的楼宽，横着错开放几盏
+    const spots = order < 3 ? [-0.3, -0.1, 0.1, 0.3] : [0];
+    spots.forEach((spot, i) => {
+      if (noise(order, i, 5) < 0.45) return;
+      lights += rect(middle + w * spot - rest * 0.1, 100 - height * (0.2 + 0.55 * noise(order, i, 7)), rest * 0.2, 3);
+    });
+  });
+  return { city, lights };
+}
+
 /** 从旧样子长到新样子，长到 k 这一步时的样子 */
 function between(b: Block, k: number): Shape {
   return {

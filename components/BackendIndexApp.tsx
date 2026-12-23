@@ -2,11 +2,12 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LangProvider } from "@/lib/i18n";
-import { HOME, readRoute, routeUrl, type Route } from "@/lib/route";
+import { HOME, readRoute, routeUrl, type Page, type Route } from "@/lib/route";
 import type { Snapshot } from "@/lib/types";
 import { CompareTray } from "./CompareTray";
 import { CompareView } from "./CompareView";
 import { EvidenceDrawer } from "./EvidenceDrawer";
+import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { LeaderboardView } from "./LeaderboardView";
 import { MethodologyView } from "./MethodologyView";
@@ -56,15 +57,12 @@ export function BackendIndexApp({ snapshot }: { snapshot: Snapshot }) {
   const opened = byId(route.model);
   const list = opened && listed.includes(opened.id) ? listed : everyone;
   const at = list.indexOf(route.model ?? "");
+  const toPage = (page: Page) => go({ page, model: null }, { replace: page === route.page });
 
   return (
     <LangProvider categories={snapshot.categories}>
-      <Header
-        page={route.page}
-        onGo={(page) => go({ page, model: null }, { replace: page === route.page })}
-        generatedAt={snapshot.generated_at}
-      />
-      <main className="pb-28">
+      <Header page={route.page} onGo={toPage} generatedAt={snapshot.generated_at} />
+      <main className="flex-1 pb-24">
         {route.page === "ranking" && (
           <LeaderboardView
             snapshot={snapshot}
@@ -85,11 +83,12 @@ export function BackendIndexApp({ snapshot }: { snapshot: Snapshot }) {
         {route.page === "value" && <ParetoView models={snapshot.models} onOpen={open} />}
         {route.page === "method" && <MethodologyView snapshot={snapshot} />}
       </main>
+      <Footer snapshot={snapshot} page={route.page} onGo={toPage} />
       {route.page === "ranking" && route.compare.length > 0 && (
         <CompareTray
           models={route.compare.map((id) => byId(id)!)}
           onRemove={pick}
-          onCompare={() => go({ page: "compare", model: null })}
+          onCompare={() => toPage("compare")}
         />
       )}
       {opened && (

@@ -7,7 +7,7 @@ import { useLang } from "@/lib/i18n";
 import type { Page } from "@/lib/route";
 import { toggleTheme } from "@/lib/theme";
 
-const REPO_URL = "https://github.com/mamawai/BackendIndex";
+export const REPO_URL = "https://github.com/mamawai/BackendIndex";
 
 const PAGES: { id: Page; zh: string; en: string }[] = [
   { id: "ranking", zh: "排名", en: "Ranking" },

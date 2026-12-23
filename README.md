@@ -37,6 +37,7 @@ app/                    页面入口和样式
 components/
   BackendIndexApp.tsx   页面切换、网址同步
   Skyline.tsx           首屏的夜景，每栋楼是一个模型，越高分越高
+  Footer.tsx            页脚：同一座城的日出，去别的页面、更新日期、报告错误
   LeaderboardView.tsx   排名表
   EvidenceDrawer.tsx    单个模型的详情
   CompareView.tsx       对比
