@@ -8,6 +8,7 @@ import { useLang } from "@/lib/i18n";
 import { MAX_COMPARE } from "@/lib/route";
 import type { ModelEntry, Snapshot } from "@/lib/types";
 import { ModelPicker } from "./Menus";
+import { PartialTag } from "./PartialScore";
 
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 
@@ -40,9 +41,11 @@ export function CompareView({
   ];
 
   const [first, second] = [...picked].sort((a, b) => b.score - a.score);
-  const verdict = second
-    ? tx(`${first.name} 得分最高`, `${first.name} scores highest`)
-    : tx("放在一起比", "Side by side");
+  const verdict = !second
+    ? tx("放在一起比", "Side by side")
+    : first.rank === null
+      ? tx(`${first.name} 得分最高，但还没考全`, `${first.name} scores highest, but isn't fully tested`)
+      : tx(`${first.name} 得分最高`, `${first.name} scores highest`);
 
   /** 一行里谁最好就把谁加重 */
   const line = (key: string, label: ReactNode, hue: string, cells: ({ at: number; text: string } | null)[]) => {
@@ -166,7 +169,15 @@ export function CompareView({
             )}
             {(
               [
-                [tx("名次", "Rank"), (m) => m.rank ?? tx("没考全", "Not fully tested")],
+                [
+                  tx("名次", "Rank"),
+                  (m) =>
+                    m.rank ?? (
+                      <span className="-ml-2">
+                        <PartialTag model={m} snapshot={snapshot} />
+                      </span>
+                    ),
+                ],
                 [tx("价格", "Price"), (m) => formatPrice(m.price)],
                 [tx("上下文", "Context"), (m) => formatContext(m.context)],
                 [tx("开源", "Open source"), (m) => (m.open_weights ? tx("是", "Yes") : tx("否", "No"))],

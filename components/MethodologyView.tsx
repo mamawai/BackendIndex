@@ -133,7 +133,12 @@ export function MethodologyView({ snapshot }: { snapshot: Snapshot }) {
                 "A score runs from 0 to 100: the share of tasks a model would pass on average if it sat every test here."
               )}
             </li>
-            <li>{tx("三个维度都考过，才有名次。", "A model gets a rank once it has been tested in all three areas.")}</li>
+            <li>
+              {tx(
+                "三个维度都考过，才有名次。缺一个的，得分只算另外两个，比例不变。",
+                "A model gets a rank once it has been tested in all three areas. If one is missing, its score is the average of the other two, in the same proportion."
+              )}
+            </li>
           </ol>
         </details>
       </section>

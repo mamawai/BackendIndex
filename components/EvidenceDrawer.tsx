@@ -8,6 +8,7 @@ import { useLang } from "@/lib/i18n";
 import { MAX_COMPARE } from "@/lib/route";
 import type { ModelEntry, Snapshot } from "@/lib/types";
 import { LabLogo } from "./LabLogo";
+import { PartialReason } from "./PartialScore";
 import { TestName } from "./TestNote";
 
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
@@ -164,6 +165,12 @@ export function EvidenceDrawer({
             })}
           </div>
         </div>
+
+        {model.rank === null && (
+          <div className="mt-5 max-w-[56ch]">
+            <PartialReason model={model} snapshot={snapshot} />
+          </div>
+        )}
 
         <button
           type="button"

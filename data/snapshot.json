@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T04:24:01Z",
+ "generated_at": "2026-12-23T06:09:08Z",
  "rules": {
   "max_model_age_days": 274,
   "max_test_age_days": 90
@@ -582,7 +582,7 @@
     1,
     2
    ],
-   "score": 68.3,
+   "score": 68.4,
    "category_scores": {
     "code": 68.3,
     "systems": 69.0,
@@ -5626,7 +5626,7 @@
     6,
     10
    ],
-   "score": 59.1,
+   "score": 59.0,
    "category_scores": {
     "code": 61.0,
     "systems": 58.5,
@@ -6355,7 +6355,7 @@
     7,
     11
    ],
-   "score": 58.3,
+   "score": 58.4,
    "category_scores": {
     "code": 59.4,
     "systems": 58.1,
@@ -7073,7 +7073,7 @@
     7,
     14
    ],
-   "score": 56.7,
+   "score": 56.6,
    "category_scores": {
     "code": 56.9,
     "systems": 54.4,
@@ -9317,7 +9317,7 @@
     11,
     17
    ],
-   "score": 53.0,
+   "score": 52.9,
    "category_scores": {
     "code": 54.2,
     "systems": 53.3,
@@ -12001,7 +12001,7 @@
     18,
     26
    ],
-   "score": 46.4,
+   "score": 46.3,
    "category_scores": {
     "code": 44.6,
     "systems": 46.5,
@@ -13005,7 +13005,7 @@
     19,
     28
    ],
-   "score": 45.1,
+   "score": 45.2,
    "category_scores": {
     "code": 40.8,
     "systems": 51.6,
@@ -13433,7 +13433,7 @@
     17,
     34
    ],
-   "score": 43.7,
+   "score": 43.8,
    "category_scores": {
     "code": 42.1,
     "systems": 46.7,
@@ -13547,7 +13547,7 @@
     21,
     31
    ],
-   "score": 43.6,
+   "score": 43.7,
    "category_scores": {
     "code": 43.6,
     "systems": 44.6,
@@ -16589,7 +16589,7 @@
     28,
     41
    ],
-   "score": 37.9,
+   "score": 37.8,
    "category_scores": {
     "code": 36.9,
     "systems": 38.0,
@@ -21910,7 +21910,7 @@
     1,
     3
    ],
-   "score": 69.2,
+   "score": 69.1,
    "category_scores": {
     "code": 70.5,
     "systems": 67.2,
@@ -24235,7 +24235,7 @@
     22,
     39
    ],
-   "score": 40.8,
+   "score": 40.9,
    "category_scores": {
     "code": 40.0,
     "systems": 42.1,
@@ -24403,7 +24403,7 @@
     20,
     48
    ],
-   "score": 37.2,
+   "score": 37.1,
    "category_scores": {
     "code": 37.2,
     "systems": 37.0,
@@ -24494,7 +24494,7 @@
     36,
     45
    ],
-   "score": 34.2,
+   "score": 34.3,
    "category_scores": {
     "code": 38.3,
     "systems": 28.5,
@@ -26343,7 +26343,7 @@
     48,
     52
    ],
-   "score": 23.2,
+   "score": 23.3,
    "category_scores": {
     "code": 25.4,
     "systems": 20.2,
@@ -26841,7 +26841,7 @@
     52,
     54
    ],
-   "score": 13.4,
+   "score": 13.3,
    "category_scores": {
     "code": 16.8,
     "systems": 8.4,
@@ -27216,7 +27216,7 @@
     53,
     54
    ],
-   "score": 11.1,
+   "score": 11.2,
    "category_scores": {
     "code": 13.1,
     "systems": 8.4,

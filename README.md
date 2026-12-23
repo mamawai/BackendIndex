@@ -26,7 +26,7 @@
 4. **按固定权重相加**
    - 写代码 50%，数据与系统 35%，安全 15%，不能调。
    - 依据是两份开发者时间调查的平均（[IDC 2024](https://www.infoworld.com/article/3831759/developers-spend-most-of-their-time-not-coding-idc-report.html)、[Microsoft 2025](https://arxiv.org/abs/2502.15287)）。它们都不是专门针对后端的，也没有把数据库单列出来，只能算大致的依据。
-   - 三个维度都考过才有名次。缺一科的也按得分排在表里，标着"没考全"，不给名次。
+   - 三个维度都考过才有名次。缺一科的，得分只算考过的两科，比例不变，标着"没考全"排在表里，不给名次。例：Claude Opus 5.6 还没考安全，(70.5 × 50 + 67.2 × 35) ÷ 85 = 69.1。
 
 每次更新都会自动检验：藏起一项测试，用其余的去猜两个模型谁在上面更好，再对答案。结果写进快照，也显示在"怎么算的"页面。
 
@@ -38,6 +38,7 @@ components/
   BackendIndexApp.tsx   页面切换、网址同步
   Skyline.tsx           首屏的夜景，每栋楼是一个模型，越高分越高
   Footer.tsx            页脚：同一座城的日出，去别的页面、更新日期、报告错误
+  PartialScore.tsx      没考全的模型，得分是怎么算的
   LeaderboardView.tsx   排名表
   EvidenceDrawer.tsx    单个模型的详情
   CompareView.tsx       对比

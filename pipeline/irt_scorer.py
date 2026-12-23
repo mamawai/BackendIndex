@@ -257,7 +257,8 @@ def score_all_models(observations: list[Observation]) -> tuple[dict[str, dict[st
     # 对半分的两次结果差得比标称误差大多少，误差就按多少倍放宽
     inflation = max(1.0, spread)
 
-    scores = np.interp(levels.value, grid, curve)
+    # 各维度先留一位小数再加权，照着页面上的数字自己算一遍也对得上
+    scores = np.round(np.interp(levels.value, grid, curve), 1)
     total = (levels.weights * scores).sum(axis=1)
     n_sets = [len({task_set(fit.benchmarks[j]) for j in np.flatnonzero(fit.done[i])}) for i in range(len(fit.models))]
     n_cats = levels.tested.sum(axis=1)
@@ -277,7 +278,8 @@ def score_all_models(observations: list[Observation]) -> tuple[dict[str, dict[st
         models[fit.models[i]] = {
             "rank": pos + 1 if pos < n_ranked else None,
             "rank_range": [int(r) for r in np.percentile(1 + ahead, [5, 95])],
-            "score": round(float(total[i]), 1),
+            # 加上一丁点，正好卡在一半的才会往上进
+            "score": round(float(total[i]) + 1e-9, 1),
             "category_scores": {
                 c: round(float(scores[i, k]), 1) if levels.tested[i, k] else None for k, c in enumerate(CATS)
             },

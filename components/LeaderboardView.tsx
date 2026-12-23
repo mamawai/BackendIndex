@@ -19,6 +19,7 @@ import { MAX_COMPARE } from "@/lib/route";
 import type { BoardView, Snapshot } from "@/lib/types";
 import { LabLogo } from "./LabLogo";
 import { ChoiceMenu, LabFilter } from "./Menus";
+import { PartialTag } from "./PartialScore";
 import { Skyline, type SkylineHandle } from "./Skyline";
 import { TestName, TestNote } from "./TestNote";
 
@@ -140,7 +141,7 @@ export function LeaderboardView({
             {m.lab}
             {order.value === "newest" && `, ${formatDay(m.released, lang)}`}
             {age(m.released) <= NEW_DAYS && <span className="label">{tx("新", "New")}</span>}
-            {rank === null && <span className="tag">{tx("没考全", "Not fully tested")}</span>}
+            {rank === null && <PartialTag model={m} snapshot={snapshot} />}
           </span>
         </td>
         <td className="c-score">{score.toFixed(1)}</td>
