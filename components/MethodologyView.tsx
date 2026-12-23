@@ -43,8 +43,8 @@ export function MethodologyView({ snapshot }: { snapshot: Snapshot }) {
             [
               percent(v.hidden_test_accuracy),
               tx(
-                "的情况下，拿一项没算进排名的测试来核对，它和排名都说同一个模型更强。抛硬币只有 50%。",
-                "of the time, a test we left out agrees with our ranking on which of two models is better. A coin toss would agree 50% of the time."
+                "的情况下，拿一项没算进排名的测试来核对，它和排名都说同一个模型更强。",
+                "of the time, a test we left out agrees with our ranking on which of two models is better."
               ),
             ],
             [
