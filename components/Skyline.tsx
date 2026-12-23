@@ -10,7 +10,7 @@ import {
   type PointerEvent,
   type Ref,
 } from "react";
-import { categoryIds, type Row } from "@/lib/board";
+import { categoryIds, rowsFor, type Row } from "@/lib/board";
 import { useLang } from "@/lib/i18n";
 import { City } from "@/lib/skyline";
 import type { BoardView, Snapshot } from "@/lib/types";
@@ -47,6 +47,13 @@ export function Skyline({
   const [tip, setTip] = useState<{ row: Row; x: number; up: number } | null>(null);
 
   const ranked = useMemo(() => rows.filter((r) => r.rank !== null), [rows]);
+  // 每张榜都画一样多的楼，切换时谁也不用挪地方
+  const most = useMemo(() => {
+    const sizes = (["overall", ...categoryIds(snapshot)] as BoardView[]).map(
+      (v) => rowsFor(snapshot.models, v).filter((r) => r.rank !== null).length
+    );
+    return Math.min(...sizes);
+  }, [snapshot]);
   const top = ranked.slice(0, 3);
   const open = (id: string) => onOpen(id, ranked.map((r) => r.model.id));
 
@@ -69,14 +76,14 @@ export function Skyline({
     const cats = categoryIds(snapshot);
     setTip(null);
     city.current!.show(
-      ranked.map(({ model: m, score }) => ({
+      ranked.slice(0, most).map(({ model: m, score }) => ({
         id: m.id,
         parts: cats.map((c) =>
           view === "overall" ? snapshot.categories[c].weight * m.category_scores[c]! : c === view ? score : 0
         ),
       }))
     );
-  }, [snapshot, view, ranked]);
+  }, [snapshot, view, ranked, most]);
 
   /** 点亮一个模型的楼。前三名自己有牌子，两边的才弹名字 */
   const point = (id: string | null) => {
@@ -117,11 +124,12 @@ export function Skyline({
         {top.map(({ model: m, score }, i) => (
           <li key={i}>
             <button type="button" style={vars({ "--tall": score / top[0].score })} onClick={() => open(m.id)}>
-              <span className="podium-name">
+              {/* 换了模型或分数就重新淡入 */}
+              <span key={m.id} className="podium-name">
                 <LabLogo lab={m.lab} />
                 {m.name}
               </span>
-              <b>{(score * grown).toFixed(1)}</b>
+              <b key={score}>{(score * grown).toFixed(1)}</b>
             </button>
           </li>
         ))}

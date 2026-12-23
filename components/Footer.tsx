@@ -17,7 +17,7 @@ const MORE: { id: Page; zh: string; en: string }[] = [
 /** 页脚：天亮了，还是首屏那座城 */
 export function Footer({ snapshot, page, onGo }: { snapshot: Snapshot; page: Page; onGo: (p: Page) => void }) {
   const { lang, tx } = useLang();
-  const { city, lights } = silhouette(snapshot.models.filter((m) => m.rank !== null).map((m) => m.score));
+  const { city, lamps } = silhouette(snapshot.models.filter((m) => m.rank !== null).map((m) => m.score));
   const day = formatDay(snapshot.generated_at, lang);
   const year = new Date(snapshot.generated_at).getUTCFullYear();
   const report = new URLSearchParams({
@@ -40,10 +40,21 @@ export function Footer({ snapshot, page, onGo }: { snapshot: Snapshot; page: Pag
             </button>
           ))}
         </nav>
-        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d={city} />
-          <path className="lights" d={lights} />
-        </svg>
+        <div className="dawn-city">
+          <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d={city} />
+            {lamps.map(({ x, y, w, every, since }, i) => (
+              <rect
+                key={i}
+                x={x}
+                y={y}
+                width={w}
+                height={3}
+                style={{ animationDuration: `${every}s`, animationDelay: `-${since}s` }}
+              />
+            ))}
+          </svg>
+        </div>
       </div>
       <div className="dawn-foot">
         <div className="shell">

@@ -261,7 +261,11 @@ html.dark,
     translate: -50%;
     font: 800 clamp(14px, 1.5vw, 19px) / 1.15 var(--font-display);
     letter-spacing: -0.015em;
-    transition: --tall 0.9s var(--swift);
+    transition: --tall 1.2s cubic-bezier(0.5, 0, 0.5, 1);
+  }
+  .podium-name,
+  .podium b {
+    animation: appear 0.7s;
   }
   .podium li:nth-child(2) {
     --slot: -1;
@@ -1211,14 +1215,20 @@ html.dark,
   .dawn nav button:hover {
     text-decoration-color: currentColor;
   }
+  /* 没滚到这儿的时候，灯不用一直闪 */
+  .dawn-city {
+    height: clamp(84px, 9vw, 140px);
+    content-visibility: auto;
+  }
   .dawn svg {
     display: block;
     width: 100%;
-    height: clamp(84px, 9vw, 140px);
+    height: 100%;
     fill: var(--paper);
   }
-  .dawn .lights {
+  .dawn rect {
     fill: #ffd95a;
+    animation: lamp 12s ease-in-out infinite;
   }
   .dawn-foot {
     margin-top: -1px;
@@ -1282,6 +1292,25 @@ html.dark,
   from {
     opacity: 0;
     translate: 0 30px;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 亮一阵，慢慢灭掉，过会儿又亮起来 */
+@keyframes lamp {
+  0%,
+  44%,
+  100% {
+    opacity: 1;
+  }
+  52%,
+  92% {
+    opacity: 0;
   }
 }
 
