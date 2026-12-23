@@ -43,8 +43,8 @@ export function MethodologyView({ snapshot }: { snapshot: Snapshot }) {
             [
               percent(v.hidden_test_accuracy),
               tx(
-                "的猜测是对的。我们藏起一项测试，用其余的去猜两个模型谁在上面考得更好。抛硬币只能猜对 50%。",
-                "of our guesses are right. We hide one test, then use the others to guess which of two models did better on it. A coin toss gets 50%."
+                "的情况下，拿一项没算进排名的测试来核对，它和排名都说同一个模型更强。抛硬币只有 50%。",
+                "of the time, a test we left out agrees with our ranking on which of two models is better. A coin toss would agree 50% of the time."
               ),
             ],
             [
