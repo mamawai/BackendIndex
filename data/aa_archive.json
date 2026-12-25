@@ -22,7 +22,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.287524747474747,
-   "terminalbench-4-1": 0.48989898989899
+   "terminalbench-4-1": 0.5
   },
   "refusals": {},
   "name": "Amazon Ergo",
@@ -115,7 +115,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.487597222222222,
-   "terminalbench-4-1": 0.616161616161616
+   "terminalbench-4-1": 0.621212121212121
   },
   "refusals": {},
   "name": "Claude Fable 5.2 (max)",
@@ -125,7 +125,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.412984090909091,
-   "terminalbench-4-1": 0.545454545454545
+   "terminalbench-4-1": 0.555555555555556
   },
   "refusals": {},
   "name": "Claude Fable 5.2 (medium)",
@@ -135,7 +135,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.475810858585859,
-   "terminalbench-4-1": 0.616161616161616
+   "terminalbench-4-1": 0.621212121212121
   },
   "refusals": {},
   "name": "Claude Fable 5.2 (xhigh)",
@@ -165,7 +165,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.349325505050505,
-   "terminalbench-4-1": 0.333333333333333
+   "terminalbench-4-1": 0.343434343434343
   },
   "refusals": {},
   "name": "Claude Haiku 5.5 (max)",
@@ -283,7 +283,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.508742171717172,
-   "terminalbench-4-1": 0.732323232323232
+   "terminalbench-4-1": 0.737373737373737
   },
   "refusals": {},
   "name": "Claude Opus 5.6 (max)",
@@ -520,7 +520,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.268941666666667,
-   "terminalbench-4-1": 0.525252525252525
+   "terminalbench-4-1": 0.545454545454545
   },
   "refusals": {},
   "name": "DeepSeek V4.1 Flash 1214 (high)",
@@ -530,7 +530,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.284044444444444,
-   "terminalbench-4-1": 0.53030303030303
+   "terminalbench-4-1": 0.555555555555556
   },
   "refusals": {},
   "name": "DeepSeek V4.1 Flash 1214 (max)",
@@ -836,7 +836,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.333510606060606,
-   "terminalbench-4-1": 0.262626262626263
+   "terminalbench-4-1": 0.267676767676768
   },
   "refusals": {},
   "name": "GPT-6.1 Terra (non-reasoning)",
@@ -1069,7 +1069,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.405606060606061,
-   "terminalbench-4-1": 0.661616161616162
+   "terminalbench-4-1": 0.666666666666667
   },
   "refusals": {},
   "name": "Gemini 4 Carbon (high)",
@@ -1119,7 +1119,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.315239393939394,
-   "terminalbench-4-1": 0.282828282828283
+   "terminalbench-4-1": 0.287878787878788
   },
   "refusals": {},
   "name": "Gemini 4 Hydrogen (medium)",
@@ -1129,7 +1129,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.389591919191919,
-   "terminalbench-4-1": 0.55050505050505
+   "terminalbench-4-1": 0.560606060606061
   },
   "refusals": {},
   "name": "Gemini 4 Hydrogen (xhigh)",
@@ -1179,7 +1179,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.370557575757576,
-   "terminalbench-4-1": 0.580808080808081
+   "terminalbench-4-1": 0.585858585858586
   },
   "refusals": {},
   "name": "Gemini Helium (high)",
@@ -1219,7 +1219,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.401617424242424,
-   "terminalbench-4-1": 0.616161616161616
+   "terminalbench-4-1": 0.621212121212121
   },
   "refusals": {},
   "name": "Gemini Helium (xhigh)",
@@ -1296,7 +1296,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.275427777777778,
-   "terminalbench-4-1": 0.247474747474747
+   "terminalbench-4-1": 0.257575757575758
   },
   "refusals": {},
   "name": "Grok 4.7 (high)",
@@ -1316,7 +1316,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.288764141414141,
-   "terminalbench-4-1": 0.242424242424242,
+   "terminalbench-4-1": 0.252525252525253,
    "cwe-bench-aa": 0.683333333333333,
    "deepsecbench-aa": 0.269178891978752
   },
@@ -1370,7 +1370,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.25352601010101,
-   "terminalbench-4-1": 0.136363636363636
+   "terminalbench-4-1": 0.141414141414141
   },
   "refusals": {},
   "name": "Inkling 2 Small",
@@ -1493,7 +1493,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.254519444444444,
-   "terminalbench-4-1": 0.681818181818182,
+   "terminalbench-4-1": 0.691919191919192,
    "cwe-bench-aa": 0.608333333333333,
    "deepsecbench-aa": 0.36705502364748
   },
@@ -1508,7 +1508,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.303329545454545,
-   "terminalbench-4-1": 0.570707070707071
+   "terminalbench-4-1": 0.585858585858586
   },
   "refusals": {},
   "name": "Kimi K3.2 Flash (Max)",
@@ -1632,7 +1632,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.239701262626263,
-   "terminalbench-4-1": 0.353535353535354,
+   "terminalbench-4-1": 0.358585858585859,
    "cwe-bench-aa": 0.633333333333333,
    "deepsecbench-aa": 0.26237518589335
   },
@@ -1698,7 +1698,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.22372803030303,
-   "terminalbench-4-1": 0.494949494949495
+   "terminalbench-4-1": 0.525252525252525
   },
   "refusals": {},
   "name": "MiniMax-M4 (low)",
@@ -1708,7 +1708,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.329196212121212,
-   "terminalbench-4-1": 0.560606060606061
+   "terminalbench-4-1": 0.585858585858586
   },
   "refusals": {},
   "name": "MiniMax-M4 (max)",
@@ -1780,7 +1780,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.281636363636364,
-   "terminalbench-4-1": 0.328282828282828,
+   "terminalbench-4-1": 0.338383838383838,
    "cwe-bench-aa": 0.683333333333333,
    "deepsecbench-aa": 0.415783466492744
   },
@@ -1885,7 +1885,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.269986616161616,
-   "terminalbench-4-1": 0.44949494949495
+   "terminalbench-4-1": 0.454545454545455
   },
   "refusals": {},
   "name": "Muse Ember 1.1 (xhigh)",
@@ -1944,7 +1944,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.266252272727273,
-   "terminalbench-4-1": 0.383838383838384
+   "terminalbench-4-1": 0.393939393939394
   },
   "refusals": {},
   "name": "Muse Wonder (high)",
@@ -2212,7 +2212,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.16055404040404,
-   "terminalbench-4-1": 0.212121212121212
+   "terminalbench-4-1": 0.217171717171717
   },
   "refusals": {},
   "name": "Qwen4 35B A3B (xhigh)",
@@ -2222,7 +2222,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.264534595959596,
-   "terminalbench-4-1": 0.474747474747475
+   "terminalbench-4-1": 0.494949494949495
   },
   "refusals": {},
   "name": "Qwen4 Max",
@@ -2241,7 +2241,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.167753535353535,
-   "terminalbench-4-1": 0.116161616161616
+   "terminalbench-4-1": 0.121212121212121
   },
   "refusals": {},
   "name": "Solar Mini 4.5",
@@ -2261,7 +2261,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.250502272727273,
-   "terminalbench-4-1": 0.444444444444444,
+   "terminalbench-4-1": 0.454545454545455,
    "cwe-bench-aa": 0.616666666666667,
    "deepsecbench-aa": 0.258689993109257
   },
@@ -2291,7 +2291,7 @@
  {
   "scores": {
    "frontiercode-2-0": 0.31939797979798,
-   "terminalbench-4-1": 0.45959595959596
+   "terminalbench-4-1": 0.46969696969697
   },
   "refusals": {},
   "name": "SubQ Savant 1.5",
@@ -2331,6 +2331,17 @@
   "name": "Trinity Large Thinking",
   "lab": "Arcee AI",
   "released": "2026-04-01"
+ },
+ {
+  "scores": {
+   "deepsecbench-aa": 0.40788013318535
+  },
+  "refusals": {
+   "deepsecbench-aa": 0
+  },
+  "name": "dfs-flash1",
+  "lab": "depthfirst",
+  "released": "2026-12-22"
  },
  {
   "scores": {

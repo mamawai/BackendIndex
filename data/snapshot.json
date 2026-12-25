@@ -1,14 +1,14 @@
 {
- "generated_at": "2026-12-23T06:09:08Z",
+ "generated_at": "2026-12-25T03:07:00Z",
  "rules": {
   "max_model_age_days": 274,
   "max_test_age_days": 90
  },
  "validation": {
-  "hidden_test_accuracy": 0.85,
+  "hidden_test_accuracy": 0.851,
   "split_half_agreement": 0.944,
   "error_inflation": 1.15,
-  "weight_shift": 5
+  "weight_shift": 4
  },
  "categories": {
   "code": {
@@ -65,7 +65,7 @@
    "public_tasks": false,
    "status": "counted",
    "newest_model": "Claude Sonnet 5.6",
-   "n_models": 34
+   "n_models": 35
   },
   "frontiercode_2_aa": {
    "id": "frontiercode_2_aa",
@@ -454,8 +454,8 @@
    "en": "Two hours to make a model inference server faster; the result is the speedup over a baseline",
    "public_tasks": true,
    "status": "counted",
-   "newest_model": "Gemini Helium",
-   "n_models": 30
+   "newest_model": "Claude Sonnet 5.6",
+   "n_models": 32
   },
   "cwe_bench": {
    "id": "cwe_bench",
@@ -469,8 +469,8 @@
    "en": "Audit real codebases, patch the vulnerabilities, then face an exploit and functional tests. Only the 150 private tasks are used",
    "public_tasks": false,
    "status": "counted",
-   "newest_model": "GPT-6.3 Astra",
-   "n_models": 23
+   "newest_model": "Claude Sonnet 5.6",
+   "n_models": 25
   },
   "cwe_bench_aa": {
    "id": "cwe_bench_aa",
@@ -559,16 +559,570 @@
    "en": "Audit real web application code: how many flaws are found, and how many are real",
    "public_tasks": false,
    "status": "counted",
-   "newest_model": "Muse Glimmer 1.5",
+   "newest_model": "Dfs Flash1",
    "n_models": 30
   }
  },
  "summary": {
   "models": 84,
   "tests": 30,
-  "results": 1024
+  "results": 1029
  },
  "models": [
+  {
+   "id": "claude-opus-5-6",
+   "name": "Claude Opus 5.6",
+   "lab": "Anthropic",
+   "released": "2026-12-21",
+   "open_weights": false,
+   "context": 1000000,
+   "price": 8.0,
+   "rank": 1,
+   "rank_range": [
+    1,
+    3
+   ],
+   "score": 69.7,
+   "category_scores": {
+    "code": 70.6,
+    "systems": 68.2,
+    "security": 70.3
+   },
+   "results": {
+    "frontiercode_2": {
+     "display": "57.6%",
+     "value": 57.6,
+     "of_record": 1.0
+    },
+    "bughunt": {
+     "display": "64.3 / 105",
+     "value": 61.24,
+     "of_record": 0.994
+    },
+    "cursorbench": {
+     "display": "63.9%",
+     "value": 63.9,
+     "of_record": 0.944
+    },
+    "sudo_l7": {
+     "display": "52.8%",
+     "value": 52.8,
+     "of_record": 1.0
+    },
+    "livebench": {
+     "display": "84.2%",
+     "value": 84.25,
+     "of_record": 1.0
+    },
+    "terminal_bench_41": {
+     "display": "70.3%",
+     "value": 70.3,
+     "of_record": 1.0
+    },
+    "programbench": {
+     "display": "22.0%",
+     "value": 22.0,
+     "of_record": 1.0
+    },
+    "vibe_code": {
+     "display": "39.6%",
+     "value": 39.65,
+     "of_record": 0.719
+    },
+    "terminal_bench_41_vals": {
+     "display": "67.2%",
+     "value": 67.17,
+     "of_record": 0.937
+    },
+    "argo_bench": {
+     "display": "68.9%",
+     "value": 68.9,
+     "of_record": 0.984
+    },
+    "aim_sql": {
+     "display": "83.8%",
+     "value": 83.79,
+     "of_record": 0.934
+    },
+    "inferencebench": {
+     "display": "19.5×",
+     "value": 93.19,
+     "of_record": 1.0
+    },
+    "cwe_bench": {
+     "display": "72.7%",
+     "value": 72.7,
+     "of_record": 1.0
+    },
+    "frontiercode_2_aa": {
+     "display": "54.3%",
+     "value": 54.35,
+     "of_record": 1.0
+    },
+    "terminal_bench_41_aa": {
+     "display": "73.7%",
+     "value": 73.74,
+     "of_record": 1.0
+    }
+   },
+   "ledger": [
+    {
+     "benchmark": "bughunt",
+     "display": "64.3 / 105",
+     "counted": true,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "max",
+     "date": "2026-12-21",
+     "cost_usd": 216.14,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "58 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "xhigh",
+     "date": "2026-12-21",
+     "cost_usd": 34.95,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "52.7 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "high",
+     "date": "2026-12-22",
+     "cost_usd": 22.25,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "51.3 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "low",
+     "date": "2026-12-22",
+     "cost_usd": 17.95,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "51 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "medium",
+     "date": "2026-12-22",
+     "cost_usd": 18.29,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "63.9%",
+     "counted": true,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": 15.62,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "61.0%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "high",
+     "date": null,
+     "cost_usd": 3.25,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "60.9%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": 4.62,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "58.9%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "low",
+     "date": null,
+     "cost_usd": 2.27,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "58.6%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "medium",
+     "date": null,
+     "cost_usd": 2.56,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "57.6%",
+     "counted": true,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": 3.116,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "56.2%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "low",
+     "date": null,
+     "cost_usd": 1.277,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "56.0%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "max",
+     "date": null,
+     "cost_usd": 12.682,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "56.0%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "medium",
+     "date": null,
+     "cost_usd": 1.348,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "55.7%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "high",
+     "date": null,
+     "cost_usd": 1.822,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "54.3%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "low",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "53.2%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "53.2%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "high",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "52.9%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "medium",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "50.9%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "livebench",
+     "display": "84.2%",
+     "counted": true,
+     "claim": false,
+     "source": "LiveBench",
+     "url": "https://livebench.ai/",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "programbench",
+     "display": "22.0%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/programbench",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": 31.83,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "sudo_l7",
+     "display": "52.8%",
+     "counted": true,
+     "claim": false,
+     "source": "Surge AI",
+     "url": "https://surgehq.ai/benchmarks/sudo-l7",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "vibe_code",
+     "display": "39.6%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/vcb-1-100-v1-1",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": 97.82,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cwe_bench",
+     "display": "72.7%",
+     "counted": true,
+     "claim": false,
+     "source": "Collinear AI",
+     "url": "https://cwe-bench.com/",
+     "harness": "Claude Code",
+     "effort": null,
+     "date": null,
+     "cost_usd": 1.82,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "aim_sql",
+     "display": "83.8%",
+     "counted": true,
+     "claim": false,
+     "source": "AIMultiple",
+     "url": "https://aimultiple.com/text-to-sql",
+     "harness": null,
+     "effort": null,
+     "date": "2026-12-22",
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "argo_bench",
+     "display": "68.9%",
+     "counted": true,
+     "claim": false,
+     "source": "TextQL",
+     "url": "https://argo-bench.com/",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": 3.04,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "inferencebench",
+     "display": "19.5×",
+     "counted": true,
+     "claim": false,
+     "source": "InferenceBench",
+     "url": "https://inferencebench.ai/",
+     "harness": "Claude Code · v2.1.354",
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41",
+     "display": "70.3%",
+     "counted": true,
+     "claim": false,
+     "source": "Terminal-Bench team",
+     "url": "https://www.tbench.ai/",
+     "harness": "Claude Code",
+     "effort": "max",
+     "date": null,
+     "cost_usd": 3719.35,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "73.7%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "68.7%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "67.7%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "high",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "66.2%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "medium",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "64.6%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "low",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_vals",
+     "display": "67.2%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
+     "harness": "Mini-SWE-agent",
+     "effort": null,
+     "date": null,
+     "cost_usd": 2.56,
+     "cost_unit": "per_task"
+    }
+   ]
+  },
   {
    "id": "gpt-6-3-astra",
    "name": "GPT-6.3 Astra",
@@ -577,16 +1131,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 16.0,
-   "rank": 1,
+   "rank": 2,
    "rank_range": [
     1,
-    2
+    4
    ],
    "score": 68.4,
    "category_scores": {
     "code": 68.3,
     "systems": 69.0,
-    "security": 67.0
+    "security": 67.3
    },
    "results": {
     "frontiercode_2": {
@@ -667,7 +1221,7 @@
     "inferencebench": {
      "display": "17.9×",
      "value": 91.94,
-     "of_record": 1.0
+     "of_record": 0.987
     },
     "frontiercs": {
      "display": "17 / 23",
@@ -697,7 +1251,7 @@
     "terminal_bench_41_aa": {
      "display": "66.7%",
      "value": 66.67,
-     "of_record": 0.91
+     "of_record": 0.904
     }
    },
    "ledger": [
@@ -1309,16 +1863,16 @@
    "open_weights": false,
    "context": 1000000,
    "price": 16.0,
-   "rank": 2,
+   "rank": 3,
    "rank_range": [
     1,
-    3
+    4
    ],
-   "score": 67.5,
+   "score": 67.6,
    "category_scores": {
-    "code": 68.1,
+    "code": 68.2,
     "systems": 67.2,
-    "security": 66.3
+    "security": 66.5
    },
    "results": {
     "mirrorcode": {
@@ -1409,7 +1963,7 @@
     "inferencebench": {
      "display": "10.3×",
      "value": 77.46,
-     "of_record": 0.843
+     "of_record": 0.831
     },
     "frontiercs": {
      "display": "17 / 23",
@@ -1442,9 +1996,9 @@
      "of_record": 0.904
     },
     "terminal_bench_41_aa": {
-     "display": "61.6%",
-     "value": 61.62,
-     "of_record": 0.841
+     "display": "62.1%",
+     "value": 62.12,
+     "of_record": 0.842
     }
    },
    "ledger": [
@@ -1957,7 +2511,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "61.6%",
+     "display": "62.1%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -1970,7 +2524,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "61.6%",
+     "display": "62.1%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -1996,7 +2550,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "54.5%",
+     "display": "55.6%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -2043,16 +2597,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 16.0,
-   "rank": 3,
+   "rank": 4,
    "rank_range": [
-    2,
-    5
+    3,
+    7
    ],
    "score": 64.9,
    "category_scores": {
     "code": 64.7,
     "systems": 64.6,
-    "security": 66.2
+    "security": 66.3
    },
    "results": {
     "mirrorcode": {
@@ -2133,7 +2687,7 @@
     "inferencebench": {
      "display": "10.8×",
      "value": 79.21,
-     "of_record": 0.862
+     "of_record": 0.85
     },
     "frontiercs": {
      "display": "16 / 23",
@@ -2173,7 +2727,7 @@
     "terminal_bench_41_aa": {
      "display": "66.2%",
      "value": 66.2,
-     "of_record": 0.904
+     "of_record": 0.898
     }
    },
    "ledger": [
@@ -2700,6 +3254,542 @@
    ]
   },
   {
+   "id": "claude-sonnet-5-6",
+   "name": "Claude Sonnet 5.6",
+   "lab": "Anthropic",
+   "released": "2026-12-21",
+   "open_weights": false,
+   "context": 1000000,
+   "price": 4.0,
+   "rank": 5,
+   "rank_range": [
+    3,
+    8
+   ],
+   "score": 64.1,
+   "category_scores": {
+    "code": 67.0,
+    "systems": 61.2,
+    "security": 61.0
+   },
+   "results": {
+    "frontiercode_2": {
+     "display": "52.1%",
+     "value": 52.06,
+     "of_record": 0.904
+    },
+    "bughunt": {
+     "display": "49 / 105",
+     "value": 46.67,
+     "of_record": 0.757
+    },
+    "cursorbench": {
+     "display": "58.9%",
+     "value": 58.9,
+     "of_record": 0.87
+    },
+    "livebench": {
+     "display": "81.8%",
+     "value": 81.8,
+     "of_record": 0.971
+    },
+    "terminal_bench_41": {
+     "display": "69.4%",
+     "value": 69.39,
+     "of_record": 0.987
+    },
+    "programbench": {
+     "display": "17.0%",
+     "value": 17.0,
+     "of_record": 0.773
+    },
+    "vibe_code": {
+     "display": "49.1%",
+     "value": 49.1,
+     "of_record": 0.89
+    },
+    "terminal_bench_41_vals": {
+     "display": "62.6%",
+     "value": 62.63,
+     "of_record": 0.873
+    },
+    "argo_bench": {
+     "display": "56.6%",
+     "value": 56.6,
+     "of_record": 0.809
+    },
+    "aim_sql": {
+     "display": "78.3%",
+     "value": 78.27,
+     "of_record": 0.872
+    },
+    "inferencebench": {
+     "display": "11.5×",
+     "value": 81.6,
+     "of_record": 0.876
+    },
+    "cwe_bench": {
+     "display": "66.3%",
+     "value": 66.3,
+     "of_record": 0.912
+    },
+    "frontiercode_2_aa": {
+     "display": "52.4%",
+     "value": 52.39,
+     "of_record": 0.964
+    },
+    "terminal_bench_41_aa": {
+     "display": "62.6%",
+     "value": 62.63,
+     "of_record": 0.849
+    }
+   },
+   "ledger": [
+    {
+     "benchmark": "bughunt",
+     "display": "49 / 105",
+     "counted": true,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "max",
+     "date": "2026-12-22",
+     "cost_usd": 37.41,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "44 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "xhigh",
+     "date": "2026-12-22",
+     "cost_usd": 16.75,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "43.7 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "high",
+     "date": "2026-12-22",
+     "cost_usd": 10.46,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "38.3 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "low",
+     "date": "2026-12-22",
+     "cost_usd": 5.32,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "37.3 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Claude Code",
+     "effort": "medium",
+     "date": "2026-12-22",
+     "cost_usd": 7.08,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "58.9%",
+     "counted": true,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": 6.24,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "57.0%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": 2.57,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "53.7%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "high",
+     "date": null,
+     "cost_usd": 1.57,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "51.1%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "medium",
+     "date": null,
+     "cost_usd": 0.92,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cursorbench",
+     "display": "48.5%",
+     "counted": false,
+     "claim": false,
+     "source": "Cursor",
+     "url": "https://cursor.com/cursorbench",
+     "harness": null,
+     "effort": "low",
+     "date": null,
+     "cost_usd": 0.72,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "52.1%",
+     "counted": true,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": 1.608,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "52.0%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "max",
+     "date": null,
+     "cost_usd": 3.791,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "49.5%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "high",
+     "date": null,
+     "cost_usd": 0.96,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "46.6%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "medium",
+     "date": null,
+     "cost_usd": 0.59,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "42.1%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Claude Code",
+     "effort": "low",
+     "date": null,
+     "cost_usd": 0.477,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "52.4%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "high",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "51.1%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "48.9%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "48.2%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "medium",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "44.6%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "low",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "livebench",
+     "display": "81.8%",
+     "counted": true,
+     "claim": false,
+     "source": "LiveBench",
+     "url": "https://livebench.ai/",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "programbench",
+     "display": "17.0%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/programbench",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": 22.27,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "vibe_code",
+     "display": "49.1%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/vcb-1-100-v1-1",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": 46.06,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cwe_bench",
+     "display": "66.3%",
+     "counted": true,
+     "claim": false,
+     "source": "Collinear AI",
+     "url": "https://cwe-bench.com/",
+     "harness": "Claude Code",
+     "effort": null,
+     "date": null,
+     "cost_usd": 0.96,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "aim_sql",
+     "display": "78.3%",
+     "counted": true,
+     "claim": false,
+     "source": "AIMultiple",
+     "url": "https://aimultiple.com/text-to-sql",
+     "harness": null,
+     "effort": null,
+     "date": "2026-12-22",
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "argo_bench",
+     "display": "56.6%",
+     "counted": true,
+     "claim": false,
+     "source": "TextQL",
+     "url": "https://argo-bench.com/",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": 2.01,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "inferencebench",
+     "display": "11.5×",
+     "counted": true,
+     "claim": false,
+     "source": "InferenceBench",
+     "url": "https://inferencebench.ai/",
+     "harness": "Claude Code · v2.1.354",
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41",
+     "display": "69.4%",
+     "counted": true,
+     "claim": false,
+     "source": "Terminal-Bench team",
+     "url": "https://www.tbench.ai/",
+     "harness": "Claude Code",
+     "effort": "max",
+     "date": null,
+     "cost_usd": 1671,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "62.6%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "61.6%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "xhigh",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "57.1%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "high",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "52.0%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "medium",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "46.0%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "low",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_vals",
+     "display": "62.6%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
+     "harness": "Mini-SWE-agent",
+     "effort": null,
+     "date": null,
+     "cost_usd": 1.85,
+     "cost_unit": "per_task"
+    }
+   ]
+  },
+  {
    "id": "gemini-4-neon",
    "name": "Gemini 4 Neon",
    "lab": "Google",
@@ -2707,16 +3797,16 @@
    "open_weights": false,
    "context": 1048576,
    "price": 6.0,
-   "rank": 4,
+   "rank": 6,
    "rank_range": [
-    3,
-    6
+    4,
+    8
    ],
-   "score": 63.6,
+   "score": 63.7,
    "category_scores": {
-    "code": 64.9,
+    "code": 65.0,
     "systems": 60.9,
-    "security": 65.4
+    "security": 65.6
    },
    "results": {
     "mirrorcode": {
@@ -2807,7 +3897,7 @@
     "inferencebench": {
      "display": "12.3×",
      "value": 83.75,
-     "of_record": 0.911
+     "of_record": 0.899
     },
     "frontiercs": {
      "display": "14 / 23",
@@ -2842,7 +3932,7 @@
     "terminal_bench_41_aa": {
      "display": "65.2%",
      "value": 65.15,
-     "of_record": 0.89
+     "of_record": 0.884
     }
    },
    "ledger": [
@@ -3402,14 +4492,14 @@
    "open_weights": false,
    "context": 1000000,
    "price": 8.0,
-   "rank": 5,
+   "rank": 7,
    "rank_range": [
-    3,
-    7
+    4,
+    8
    ],
    "score": 63.1,
    "category_scores": {
-    "code": 63.8,
+    "code": 63.9,
     "systems": 63.3,
     "security": 60.1
    },
@@ -3527,7 +4617,7 @@
     "inferencebench": {
      "display": "12.1×",
      "value": 83.08,
-     "of_record": 0.904
+     "of_record": 0.892
     },
     "frontiercs": {
      "display": "16 / 23",
@@ -3577,7 +4667,7 @@
     "terminal_bench_41_aa": {
      "display": "59.6%",
      "value": 59.6,
-     "of_record": 0.814
+     "of_record": 0.808
     }
    },
    "ledger": [
@@ -4306,16 +5396,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 4.0,
-   "rank": 6,
+   "rank": 8,
    "rank_range": [
-    4,
-    9
+    6,
+    11
    ],
-   "score": 61.1,
+   "score": 61.2,
    "category_scores": {
-    "code": 59.0,
+    "code": 59.1,
     "systems": 62.0,
-    "security": 66.2
+    "security": 66.3
    },
    "results": {
     "mirrorcode": {
@@ -4401,7 +5491,7 @@
     "inferencebench": {
      "display": "7.9×",
      "value": 65.83,
-     "of_record": 0.716
+     "of_record": 0.706
     },
     "frontiercs": {
      "display": "16 / 23",
@@ -4431,7 +5521,7 @@
     "terminal_bench_41_aa": {
      "display": "60.1%",
      "value": 60.1,
-     "of_record": 0.821
+     "of_record": 0.815
     },
     "cwe_bench_aa": {
      "display": "61.7%",
@@ -5040,16 +6130,16 @@
    "open_weights": false,
    "context": 1048576,
    "price": 8.0,
-   "rank": 7,
+   "rank": 9,
    "rank_range": [
-    5,
-    9
+    6,
+    11
    ],
-   "score": 60.7,
+   "score": 60.8,
    "category_scores": {
     "code": 60.9,
     "systems": 61.1,
-    "security": 59.2
+    "security": 59.5
    },
    "results": {
     "frontiercode_2": {
@@ -5135,7 +6225,7 @@
     "inferencebench": {
      "display": "12.2×",
      "value": 83.28,
-     "of_record": 0.906
+     "of_record": 0.894
     },
     "frontiercs": {
      "display": "15 / 23",
@@ -5163,9 +6253,9 @@
      "of_record": 0.746
     },
     "terminal_bench_41_aa": {
-     "display": "66.2%",
-     "value": 66.16,
-     "of_record": 0.903
+     "display": "66.7%",
+     "value": 66.67,
+     "of_record": 0.904
     }
    },
    "ledger": [
@@ -5561,7 +6651,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "66.2%",
+     "display": "66.7%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -5621,16 +6711,16 @@
    "open_weights": false,
    "context": 1000000,
    "price": 4.0,
-   "rank": 8,
+   "rank": 10,
    "rank_range": [
-    6,
-    10
+    8,
+    12
    ],
-   "score": 59.0,
+   "score": 59.2,
    "category_scores": {
-    "code": 61.0,
-    "systems": 58.5,
-    "security": 53.8
+    "code": 61.1,
+    "systems": 58.6,
+    "security": 54.0
    },
    "results": {
     "mirrorcode": {
@@ -5726,7 +6816,7 @@
     "inferencebench": {
      "display": "12.1×",
      "value": 83.03,
-     "of_record": 0.903
+     "of_record": 0.891
     },
     "frontiercs": {
      "display": "15 / 23",
@@ -5751,7 +6841,7 @@
     "terminal_bench_41_aa": {
      "display": "65.2%",
      "value": 65.2,
-     "of_record": 0.89
+     "of_record": 0.884
     }
    },
    "ledger": [
@@ -6350,16 +7440,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 20.0,
-   "rank": 9,
+   "rank": 11,
    "rank_range": [
-    7,
-    11
+    9,
+    13
    ],
    "score": 58.4,
    "category_scores": {
     "code": 59.4,
     "systems": 58.1,
-    "security": 55.5
+    "security": 55.6
    },
    "results": {
     "mirrorcode": {
@@ -6450,7 +7540,7 @@
     "inferencebench": {
      "display": "7.9×",
      "value": 65.57,
-     "of_record": 0.713
+     "of_record": 0.704
     },
     "frontiercs": {
      "display": "14 / 23",
@@ -6495,7 +7585,7 @@
     "terminal_bench_41_aa": {
      "display": "60.1%",
      "value": 60.1,
-     "of_record": 0.821
+     "of_record": 0.815
     }
    },
    "ledger": [
@@ -7068,16 +8158,16 @@
    "open_weights": false,
    "context": 1048576,
    "price": 3.0,
-   "rank": 10,
+   "rank": 12,
    "rank_range": [
-    7,
-    14
+    9,
+    16
    ],
-   "score": 56.6,
+   "score": 56.7,
    "category_scores": {
-    "code": 56.9,
+    "code": 57.0,
     "systems": 54.4,
-    "security": 60.9
+    "security": 61.0
    },
    "results": {
     "frontiercode_2": {
@@ -7128,7 +8218,7 @@
     "inferencebench": {
      "display": "8.2×",
      "value": 67.71,
-     "of_record": 0.736
+     "of_record": 0.727
     },
     "frontiercs": {
      "display": "11 / 23",
@@ -7151,9 +8241,9 @@
      "of_record": 0.739
     },
     "terminal_bench_41_aa": {
-     "display": "61.6%",
-     "value": 61.62,
-     "of_record": 0.841
+     "display": "62.1%",
+     "value": 62.12,
+     "of_record": 0.842
     }
    },
    "ledger": [
@@ -7510,7 +8600,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "61.6%",
+     "display": "62.1%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -7523,7 +8613,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "58.1%",
+     "display": "58.6%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -7596,15 +8686,15 @@
    "open_weights": false,
    "context": 1050000,
    "price": 4.0,
-   "rank": 11,
+   "rank": 13,
    "rank_range": [
-    9,
-    15
+    11,
+    17
    ],
    "score": 55.2,
    "category_scores": {
     "code": 53.9,
-    "systems": 55.5,
+    "systems": 55.6,
     "security": 58.7
    },
    "results": {
@@ -8118,16 +9208,16 @@
    "open_weights": false,
    "context": 1048576,
    "price": 3.0,
-   "rank": 12,
+   "rank": 14,
    "rank_range": [
-    10,
-    15
+    12,
+    17
    ],
-   "score": 54.5,
+   "score": 54.6,
    "category_scores": {
-    "code": 54.5,
+    "code": 54.6,
     "systems": 53.4,
-    "security": 57.1
+    "security": 57.3
    },
    "results": {
     "mirrorcode": {
@@ -8203,7 +9293,7 @@
     "inferencebench": {
      "display": "8.9×",
      "value": 71.55,
-     "of_record": 0.778
+     "of_record": 0.768
     },
     "frontiercs": {
      "display": "11 / 23",
@@ -8228,7 +9318,7 @@
     "terminal_bench_41_aa": {
      "display": "56.1%",
      "value": 56.06,
-     "of_record": 0.766
+     "of_record": 0.76
     }
    },
    "ledger": [
@@ -8643,19 +9733,6 @@
      "source": "Artificial Analysis",
      "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
      "harness": null,
-     "effort": "high",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "55.1%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
      "effort": "xhigh",
      "date": null,
      "cost_usd": null,
@@ -8663,7 +9740,20 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "28.3%",
+     "display": "56.1%",
+     "counted": false,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "high",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "28.8%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -8710,15 +9800,15 @@
    "open_weights": false,
    "context": 1000000,
    "price": 20.0,
-   "rank": 13,
+   "rank": 15,
    "rank_range": [
-    10,
-    15
+    12,
+    18
    ],
    "score": 54.2,
    "category_scores": {
-    "code": 56.6,
-    "systems": 53.0,
+    "code": 56.7,
+    "systems": 52.9,
     "security": 48.8
    },
    "results": {
@@ -8795,7 +9885,7 @@
     "inferencebench": {
      "display": "9.8×",
      "value": 75.72,
-     "of_record": 0.824
+     "of_record": 0.813
     },
     "frontiercs": {
      "display": "9 / 23",
@@ -8825,7 +9915,7 @@
     "terminal_bench_41_aa": {
      "display": "53.5%",
      "value": 53.5,
-     "of_record": 0.731
+     "of_record": 0.726
     },
     "cwe_bench_aa": {
      "display": "50.8%",
@@ -9312,16 +10402,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 2.0,
-   "rank": 14,
+   "rank": 16,
    "rank_range": [
-    11,
-    17
+    13,
+    19
    ],
-   "score": 52.9,
+   "score": 53.0,
    "category_scores": {
-    "code": 54.2,
+    "code": 54.3,
     "systems": 53.3,
-    "security": 47.9
+    "security": 48.0
    },
    "results": {
     "mirrorcode": {
@@ -9402,7 +10492,7 @@
     "terminal_bench_41_aa": {
      "display": "56.6%",
      "value": 56.57,
-     "of_record": 0.772
+     "of_record": 0.767
     }
    },
    "ledger": [
@@ -9824,7 +10914,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "26.3%",
+     "display": "26.8%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -9870,19 +10960,24 @@
    "released": "2026-12-14",
    "open_weights": true,
    "context": 1048576,
-   "price": 0.1405,
-   "rank": 15,
+   "price": 0.0375,
+   "rank": 17,
    "rank_range": [
-    11,
-    19
+    14,
+    22
    ],
    "score": 51.6,
    "category_scores": {
-    "code": 50.6,
-    "systems": 54.4,
+    "code": 50.3,
+    "systems": 54.7,
     "security": 48.7
    },
    "results": {
+    "frontiercode_2": {
+     "display": "30.0%",
+     "value": 30.03,
+     "of_record": 0.521
+    },
     "bughunt": {
      "display": "49 / 105",
      "value": 46.67,
@@ -9929,9 +11024,9 @@
      "of_record": 0.523
     },
     "terminal_bench_41_aa": {
-     "display": "53.0%",
-     "value": 53.03,
-     "of_record": 0.724
+     "display": "55.6%",
+     "value": 55.56,
+     "of_record": 0.753
     }
    },
    "ledger": [
@@ -9973,6 +11068,45 @@
      "date": "2026-12-14",
      "cost_usd": 1.37,
      "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "30.0%",
+     "counted": true,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Devin CLI",
+     "effort": "max",
+     "date": null,
+     "cost_usd": 0.555,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "26.2%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Devin CLI",
+     "effort": "high",
+     "date": null,
+     "cost_usd": 0.371,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2",
+     "display": "22.9%",
+     "counted": false,
+     "claim": false,
+     "source": "Cognition",
+     "url": "https://cognition.com/blog/frontier-code-2.0",
+     "harness": "Devin CLI",
+     "effort": "low",
+     "date": null,
+     "cost_usd": 0.248,
+     "cost_unit": "per_task"
     },
     {
      "benchmark": "frontiercode_2_aa",
@@ -10080,7 +11214,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "53.0%",
+     "display": "55.6%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -10093,7 +11227,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "52.5%",
+     "display": "54.5%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -10127,15 +11261,15 @@
    "open_weights": false,
    "context": 1000000,
    "price": 10.0,
-   "rank": 16,
+   "rank": 18,
    "rank_range": [
-    12,
-    19
+    14,
+    21
    ],
-   "score": 51.3,
+   "score": 51.4,
    "category_scores": {
-    "code": 51.1,
-    "systems": 52.1,
+    "code": 51.3,
+    "systems": 52.0,
     "security": 50.0
    },
    "results": {
@@ -10192,7 +11326,7 @@
     "inferencebench": {
      "display": "8.9×",
      "value": 71.4,
-     "of_record": 0.777
+     "of_record": 0.766
     },
     "endor_league": {
      "display": "32.4%",
@@ -10212,7 +11346,7 @@
     "terminal_bench_41_aa": {
      "display": "49.0%",
      "value": 49.0,
-     "of_record": 0.669
+     "of_record": 0.665
     }
    },
    "ledger": [
@@ -10564,22 +11698,22 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.123,
-   "rank": 17,
+   "rank": 19,
    "rank_range": [
-    14,
-    24
+    16,
+    25
    ],
-   "score": 48.8,
+   "score": 49.4,
    "category_scores": {
-    "code": 47.1,
+    "code": 48.2,
     "systems": 46.9,
-    "security": 59.0
+    "security": 59.1
    },
    "results": {
     "bughunt": {
-     "display": "42.6 / 105",
-     "value": 40.57,
-     "of_record": 0.658
+     "display": "49 / 105",
+     "value": 46.67,
+     "of_record": 0.757
     },
     "livebench": {
      "display": "56.3%",
@@ -10614,7 +11748,7 @@
     "terminal_bench_41_aa": {
      "display": "44.4%",
      "value": 44.44,
-     "of_record": 0.607
+     "of_record": 0.603
     },
     "cwe_bench_aa": {
      "display": "67.5%",
@@ -10630,41 +11764,41 @@
    "ledger": [
     {
      "benchmark": "bughunt",
-     "display": "42.6 / 105",
+     "display": "49 / 105",
      "counted": true,
      "claim": false,
      "source": "Paweł Huryn",
      "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code / Mistral API",
+     "harness": "Mistral Vibe CLI 3.2.9 / Mistral API",
      "effort": "max",
-     "date": "2026-12-20",
-     "cost_usd": 4.06,
+     "date": "2026-12-24",
+     "cost_usd": 12.18,
      "cost_unit": "per_run"
     },
     {
      "benchmark": "bughunt",
-     "display": "40.8 / 105",
+     "display": "45 / 105",
      "counted": false,
      "claim": false,
      "source": "Paweł Huryn",
      "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code / Mistral API",
+     "harness": "Mistral Vibe CLI 3.2.9 / Mistral API",
      "effort": "high",
-     "date": "2026-12-20",
-     "cost_usd": 3.64,
+     "date": "2026-12-24",
+     "cost_usd": 6.97,
      "cost_unit": "per_run"
     },
     {
      "benchmark": "bughunt",
-     "display": "38.4 / 105",
+     "display": "42 / 105",
      "counted": false,
      "claim": false,
      "source": "Paweł Huryn",
      "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code / Mistral API",
+     "harness": "Mistral Vibe CLI 3.2.9 / Mistral API",
      "effort": "low",
-     "date": "2026-12-20",
-     "cost_usd": 2.79,
+     "date": "2026-12-24",
+     "cost_usd": 4.16,
      "cost_unit": "per_run"
     },
     {
@@ -10794,16 +11928,16 @@
    "open_weights": false,
    "context": 1048576,
    "price": 1.375,
-   "rank": 18,
+   "rank": 20,
    "rank_range": [
-    16,
-    24
+    17,
+    26
    ],
-   "score": 48.1,
+   "score": 48.4,
    "category_scores": {
-    "code": 44.3,
-    "systems": 54.5,
-    "security": 46.1
+    "code": 44.4,
+    "systems": 55.0,
+    "security": 46.3
    },
    "results": {
     "bughunt": {
@@ -10862,9 +11996,9 @@
      "of_record": 0.606
     },
     "terminal_bench_41_aa": {
-     "display": "56.1%",
-     "value": 56.06,
-     "of_record": 0.766
+     "display": "58.6%",
+     "value": 58.59,
+     "of_record": 0.795
     }
    },
    "ledger": [
@@ -11052,7 +12186,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "56.1%",
+     "display": "58.6%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -11065,7 +12199,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "49.5%",
+     "display": "52.5%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -11138,14 +12272,14 @@
    "open_weights": false,
    "context": 1000000,
    "price": 20.0,
-   "rank": 19,
+   "rank": 21,
    "rank_range": [
-    16,
-    25
+    18,
+    27
    ],
-   "score": 47.7,
+   "score": 47.8,
    "category_scores": {
-    "code": 48.7,
+    "code": 48.8,
     "systems": 48.5,
     "security": 42.7
    },
@@ -11188,7 +12322,7 @@
     "inferencebench": {
      "display": "8.7×",
      "value": 70.56,
-     "of_record": 0.767
+     "of_record": 0.757
     },
     "lscbench": {
      "display": "25.1%",
@@ -11394,16 +12528,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.6254,
-   "rank": 20,
+   "rank": 22,
    "rank_range": [
-    15,
-    28
+    18,
+    30
    ],
-   "score": 47.0,
+   "score": 47.1,
    "category_scores": {
     "code": 47.8,
     "systems": 44.2,
-    "security": 51.1
+    "security": 51.2
    },
    "results": {
     "mirrorcode": {
@@ -11439,7 +12573,7 @@
     "terminal_bench_41_aa": {
      "display": "37.9%",
      "value": 37.88,
-     "of_record": 0.517
+     "of_record": 0.514
     },
     "cwe_bench_aa": {
      "display": "75.8%",
@@ -11580,16 +12714,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 4.0,
-   "rank": 21,
+   "rank": 23,
    "rank_range": [
-    17,
-    27
+    19,
+    29
    ],
-   "score": 46.8,
+   "score": 46.9,
    "category_scores": {
-    "code": 46.8,
+    "code": 46.9,
     "systems": 47.7,
-    "security": 44.9
+    "security": 45.0
    },
    "results": {
     "mirrorcode": {
@@ -11645,7 +12779,7 @@
     "inferencebench": {
      "display": "7.6×",
      "value": 63.82,
-     "of_record": 0.694
+     "of_record": 0.685
     },
     "endor_league": {
      "display": "25.1%",
@@ -11670,7 +12804,7 @@
     "terminal_bench_41_aa": {
      "display": "43.4%",
      "value": 43.4,
-     "of_record": 0.593
+     "of_record": 0.589
     }
    },
    "ledger": [
@@ -11996,16 +13130,16 @@
    "open_weights": false,
    "context": 1048576,
    "price": 8.0,
-   "rank": 22,
+   "rank": 24,
    "rank_range": [
-    18,
-    26
+    20,
+    28
    ],
-   "score": 46.3,
+   "score": 46.4,
    "category_scores": {
-    "code": 44.6,
+    "code": 44.7,
     "systems": 46.5,
-    "security": 51.8
+    "security": 52.0
    },
    "results": {
     "mirrorcode": {
@@ -12086,7 +13220,7 @@
     "inferencebench": {
      "display": "5.1×",
      "value": 39.85,
-     "of_record": 0.433
+     "of_record": 0.428
     },
     "frontiercs": {
      "display": "6 / 23",
@@ -12121,7 +13255,7 @@
     "terminal_bench_41_aa": {
      "display": "53.5%",
      "value": 53.54,
-     "of_record": 0.731
+     "of_record": 0.726
     }
    },
    "ledger": [
@@ -12465,7 +13599,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "38.4%",
+     "display": "39.4%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -12492,6 +13626,218 @@
    ]
   },
   {
+   "id": "mistral-5-nano",
+   "name": "Mistral 5 Nano",
+   "lab": "Mistral AI",
+   "released": "2026-12-17",
+   "open_weights": true,
+   "context": 1048576,
+   "price": 0.0615,
+   "rank": 25,
+   "rank_range": [
+    19,
+    31
+   ],
+   "score": 46.0,
+   "category_scores": {
+    "code": 45.2,
+    "systems": 42.4,
+    "security": 57.0
+   },
+   "results": {
+    "bughunt": {
+     "display": "44.3 / 105",
+     "value": 42.19,
+     "of_record": 0.685
+    },
+    "livebench": {
+     "display": "50.5%",
+     "value": 50.5,
+     "of_record": 0.599
+    },
+    "code_migration": {
+     "display": "61.0%",
+     "value": 61.02,
+     "of_record": 0.664
+    },
+    "vibe_code": {
+     "display": "27.6%",
+     "value": 27.6,
+     "of_record": 0.5
+    },
+    "terminal_bench_41_vals": {
+     "display": "36.4%",
+     "value": 36.36,
+     "of_record": 0.507
+    },
+    "frontiercode_2_aa": {
+     "display": "28.2%",
+     "value": 28.16,
+     "of_record": 0.518
+    },
+    "terminal_bench_41_aa": {
+     "display": "33.8%",
+     "value": 33.84,
+     "of_record": 0.459
+    },
+    "cwe_bench_aa": {
+     "display": "68.3%",
+     "value": 68.33,
+     "of_record": 0.901
+    },
+    "deepsecbench": {
+     "display": "41.6%",
+     "value": 41.58,
+     "of_record": 0.737
+    }
+   },
+   "ledger": [
+    {
+     "benchmark": "bughunt",
+     "display": "44.3 / 105",
+     "counted": true,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Mistral Vibe CLI 3.2.9 / Mistral API",
+     "effort": "max",
+     "date": "2026-12-24",
+     "cost_usd": 8.17,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "42 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Mistral Vibe CLI 3.2.9 / Mistral API",
+     "effort": "high",
+     "date": "2026-12-25",
+     "cost_usd": 4.07,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "bughunt",
+     "display": "36 / 105",
+     "counted": false,
+     "claim": false,
+     "source": "Paweł Huryn",
+     "url": "https://bughunt.productcompass.pm/",
+     "harness": "Mistral Vibe CLI 3.2.9 / Mistral API",
+     "effort": "low",
+     "date": "2026-12-25",
+     "cost_usd": 2.03,
+     "cost_unit": "per_run"
+    },
+    {
+     "benchmark": "code_migration",
+     "display": "61.0%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/code-migration-v1-1",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": 1.81,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "frontiercode_2_aa",
+     "display": "28.2%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "livebench",
+     "display": "50.5%",
+     "counted": true,
+     "claim": false,
+     "source": "LiveBench",
+     "url": "https://livebench.ai/",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "vibe_code",
+     "display": "27.6%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/vcb-1-100-v1-1",
+     "harness": null,
+     "effort": null,
+     "date": null,
+     "cost_usd": 3.42,
+     "cost_unit": "per_task"
+    },
+    {
+     "benchmark": "cwe_bench_aa",
+     "display": "68.3%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/cwe-bench-aa",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "deepsecbench",
+     "display": "41.6%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/deepsecbench-aa",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_aa",
+     "display": "33.8%",
+     "counted": true,
+     "claim": false,
+     "source": "Artificial Analysis",
+     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
+     "harness": null,
+     "effort": "max",
+     "date": null,
+     "cost_usd": null,
+     "cost_unit": null
+    },
+    {
+     "benchmark": "terminal_bench_41_vals",
+     "display": "36.4%",
+     "counted": true,
+     "claim": false,
+     "source": "Vals AI",
+     "url": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
+     "harness": "Mini-SWE-agent",
+     "effort": null,
+     "date": null,
+     "cost_usd": 0.72,
+     "cost_unit": "per_task"
+    }
+   ]
+  },
+  {
    "id": "amazon-ergo",
    "name": "Amazon Ergo",
    "lab": "Amazon",
@@ -12499,16 +13845,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 1.5,
-   "rank": 23,
+   "rank": 26,
    "rank_range": [
-    18,
-    29
+    20,
+    30
    ],
    "score": 45.5,
    "category_scores": {
-    "code": 44.1,
+    "code": 44.0,
     "systems": 45.7,
-    "security": 49.7
+    "security": 49.8
    },
    "results": {
     "bughunt": {
@@ -12577,9 +13923,9 @@
      "of_record": 0.529
     },
     "terminal_bench_41_aa": {
-     "display": "49.0%",
-     "value": 48.99,
-     "of_record": 0.669
+     "display": "50.0%",
+     "value": 50.0,
+     "of_record": 0.678
     }
    },
    "ledger": [
@@ -12741,7 +14087,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "49.0%",
+     "display": "50.0%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -12781,233 +14127,21 @@
    ]
   },
   {
-   "id": "mistral-5-nano",
-   "name": "Mistral 5 Nano",
-   "lab": "Mistral AI",
-   "released": "2026-12-17",
-   "open_weights": true,
-   "context": 1048576,
-   "price": 0.0615,
-   "rank": 24,
-   "rank_range": [
-    18,
-    30
-   ],
-   "score": 45.5,
-   "category_scores": {
-    "code": 44.4,
-    "systems": 42.1,
-    "security": 56.9
-   },
-   "results": {
-    "bughunt": {
-     "display": "39.7 / 105",
-     "value": 37.81,
-     "of_record": 0.614
-    },
-    "livebench": {
-     "display": "50.5%",
-     "value": 50.5,
-     "of_record": 0.599
-    },
-    "code_migration": {
-     "display": "61.0%",
-     "value": 61.02,
-     "of_record": 0.664
-    },
-    "vibe_code": {
-     "display": "27.6%",
-     "value": 27.6,
-     "of_record": 0.5
-    },
-    "terminal_bench_41_vals": {
-     "display": "36.4%",
-     "value": 36.36,
-     "of_record": 0.507
-    },
-    "frontiercode_2_aa": {
-     "display": "28.2%",
-     "value": 28.16,
-     "of_record": 0.518
-    },
-    "terminal_bench_41_aa": {
-     "display": "32.8%",
-     "value": 32.83,
-     "of_record": 0.448
-    },
-    "cwe_bench_aa": {
-     "display": "68.3%",
-     "value": 68.33,
-     "of_record": 0.901
-    },
-    "deepsecbench": {
-     "display": "41.6%",
-     "value": 41.58,
-     "of_record": 0.737
-    }
-   },
-   "ledger": [
-    {
-     "benchmark": "bughunt",
-     "display": "39.7 / 105",
-     "counted": true,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Mistral Vibe / Mistral API",
-     "effort": "max",
-     "date": "2026-12-21",
-     "cost_usd": 6.82,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "32.3 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Mistral Vibe / Mistral API",
-     "effort": "high",
-     "date": "2026-12-21",
-     "cost_usd": 2.21,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "25.7 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Mistral Vibe / Mistral API",
-     "effort": "low",
-     "date": "2026-12-21",
-     "cost_usd": 1.34,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "code_migration",
-     "display": "61.0%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/code-migration-v1-1",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": 1.81,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "28.2%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "livebench",
-     "display": "50.5%",
-     "counted": true,
-     "claim": false,
-     "source": "LiveBench",
-     "url": "https://livebench.ai/",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "vibe_code",
-     "display": "27.6%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/vcb-1-100-v1-1",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": 3.42,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cwe_bench_aa",
-     "display": "68.3%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/cwe-bench-aa",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "deepsecbench",
-     "display": "41.6%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/deepsecbench-aa",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "32.8%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_vals",
-     "display": "36.4%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
-     "harness": "Mini-SWE-agent",
-     "effort": null,
-     "date": null,
-     "cost_usd": 0.72,
-     "cost_unit": "per_task"
-    }
-   ]
-  },
-  {
    "id": "kimi-k3-1-pro",
    "name": "Kimi K3.1 Pro",
    "lab": "Moonshot AI",
    "released": "2026-10-23",
    "open_weights": true,
    "context": 1048576,
-   "price": 2.4201,
-   "rank": 25,
+   "price": 2.225,
+   "rank": 27,
    "rank_range": [
-    19,
-    28
+    21,
+    31
    ],
-   "score": 45.2,
+   "score": 45.1,
    "category_scores": {
-    "code": 40.8,
+    "code": 40.7,
     "systems": 51.6,
     "security": 44.6
    },
@@ -13103,9 +14237,9 @@
      "of_record": 0.468
     },
     "terminal_bench_41_aa": {
-     "display": "68.2%",
-     "value": 68.18,
-     "of_record": 0.931
+     "display": "69.2%",
+     "value": 69.19,
+     "of_record": 0.938
     },
     "cwe_bench_aa": {
      "display": "60.8%",
@@ -13394,7 +14528,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "68.2%",
+     "display": "69.2%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -13428,15 +14562,15 @@
    "open_weights": true,
    "context": 1048576,
    "price": 1.425,
-   "rank": 26,
+   "rank": 28,
    "rank_range": [
-    17,
-    34
+    19,
+    36
    ],
-   "score": 43.8,
+   "score": 43.9,
    "category_scores": {
     "code": 42.1,
-    "systems": 46.7,
+    "systems": 47.0,
     "security": 42.4
    },
    "results": {
@@ -13451,9 +14585,9 @@
      "of_record": 0.461
     },
     "terminal_bench_41_aa": {
-     "display": "44.4%",
-     "value": 44.44,
-     "of_record": 0.607
+     "display": "45.5%",
+     "value": 45.45,
+     "of_record": 0.616
     },
     "cwe_bench_aa": {
      "display": "61.7%",
@@ -13521,7 +14655,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "44.4%",
+     "display": "45.5%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -13542,15 +14676,15 @@
    "open_weights": false,
    "context": 1050000,
    "price": 12.375,
-   "rank": 27,
+   "rank": 29,
    "rank_range": [
-    21,
-    31
+    24,
+    33
    ],
-   "score": 43.7,
+   "score": 43.6,
    "category_scores": {
-    "code": 43.6,
-    "systems": 44.6,
+    "code": 43.5,
+    "systems": 44.5,
     "security": 41.7
    },
    "results": {
@@ -13612,7 +14746,7 @@
     "inferencebench": {
      "display": "7.3×",
      "value": 61.65,
-     "of_record": 0.671
+     "of_record": 0.662
     },
     "lscbench": {
      "display": "24.7%",
@@ -13627,7 +14761,7 @@
     "terminal_bench_41_aa": {
      "display": "39.9%",
      "value": 39.9,
-     "of_record": 0.545
+     "of_record": 0.541
     }
    },
    "ledger": [
@@ -13992,16 +15126,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 2.15,
-   "rank": 28,
+   "rank": 30,
    "rank_range": [
-    21,
-    32
+    23,
+    34
    ],
    "score": 43.2,
    "category_scores": {
     "code": 42.2,
     "systems": 45.2,
-    "security": 42.1
+    "security": 42.0
    },
    "results": {
     "bughunt": {
@@ -14057,7 +15191,7 @@
     "terminal_bench_41_aa": {
      "display": "46.5%",
      "value": 46.46,
-     "of_record": 0.634
+     "of_record": 0.63
     }
    },
    "ledger": [
@@ -14266,16 +15400,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.147,
-   "rank": 29,
+   "rank": 31,
    "rank_range": [
-    25,
-    34
+    27,
+    36
    ],
    "score": 41.7,
    "category_scores": {
-    "code": 42.0,
+    "code": 41.9,
     "systems": 39.6,
-    "security": 45.7
+    "security": 45.8
    },
    "results": {
     "frontiercode_2": {
@@ -14361,7 +15495,7 @@
     "terminal_bench_41_aa": {
      "display": "32.3%",
      "value": 32.3,
-     "of_record": 0.441
+     "of_record": 0.438
     }
    },
    "ledger": [
@@ -14700,16 +15834,16 @@
    "open_weights": false,
    "context": 500000,
    "price": 3.0,
-   "rank": 30,
+   "rank": 32,
    "rank_range": [
-    26,
-    33
+    28,
+    35
    ],
-   "score": 41.5,
+   "score": 41.6,
    "category_scores": {
     "code": 39.7,
-    "systems": 42.0,
-    "security": 46.4
+    "systems": 42.2,
+    "security": 46.5
    },
    "results": {
     "mirrorcode": {
@@ -14810,7 +15944,7 @@
     "inferencebench": {
      "display": "8.9×",
      "value": 71.24,
-     "of_record": 0.775
+     "of_record": 0.764
     },
     "open_world": {
      "display": "8.4%",
@@ -14828,9 +15962,9 @@
      "of_record": 0.531
     },
     "terminal_bench_41_aa": {
-     "display": "24.7%",
-     "value": 24.75,
-     "of_record": 0.338
+     "display": "25.8%",
+     "value": 25.76,
+     "of_record": 0.349
     },
     "cwe_bench_aa": {
      "display": "68.3%",
@@ -15327,7 +16461,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "24.7%",
+     "display": "25.8%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -15340,7 +16474,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "24.2%",
+     "display": "25.3%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -15374,10 +16508,10 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.245,
-   "rank": 31,
+   "rank": 33,
    "rank_range": [
-    25,
-    35
+    27,
+    37
    ],
    "score": 41.1,
    "category_scores": {
@@ -15464,7 +16598,7 @@
     "terminal_bench_41_aa": {
      "display": "28.3%",
      "value": 28.3,
-     "of_record": 0.386
+     "of_record": 0.384
     }
    },
    "ledger": [
@@ -15699,14 +16833,14 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.525,
-   "rank": 32,
+   "rank": 34,
    "rank_range": [
-    26,
-    37
+    28,
+    39
    ],
-   "score": 39.8,
+   "score": 39.9,
    "category_scores": {
-    "code": 37.5,
+    "code": 37.6,
     "systems": 42.9,
     "security": 40.4
    },
@@ -15739,7 +16873,7 @@
     "terminal_bench_41_aa": {
      "display": "34.8%",
      "value": 34.85,
-     "of_record": 0.476
+     "of_record": 0.473
     },
     "cwe_bench_aa": {
      "display": "70.8%",
@@ -15866,17 +17000,17 @@
    "released": "2026-08-14",
    "open_weights": true,
    "context": 1048576,
-   "price": 0.4466,
-   "rank": 33,
+   "price": 0.8375,
+   "rank": 35,
    "rank_range": [
-    31,
-    38
+    33,
+    40
    ],
-   "score": 38.3,
+   "score": 38.2,
    "category_scores": {
     "code": 36.9,
-    "systems": 41.4,
-    "security": 35.7
+    "systems": 41.3,
+    "security": 35.6
    },
    "results": {
     "frontiercode_2": {
@@ -15952,7 +17086,7 @@
     "inferencebench": {
      "display": "5.0×",
      "value": 38.79,
-     "of_record": 0.422
+     "of_record": 0.416
     },
     "frontiercs": {
      "display": "5 / 23",
@@ -15992,7 +17126,7 @@
     "terminal_bench_41_aa": {
      "display": "40.9%",
      "value": 40.9,
-     "of_record": 0.558
+     "of_record": 0.555
     }
    },
    "ledger": [
@@ -16331,10 +17465,10 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.5437,
-   "rank": 34,
+   "rank": 36,
    "rank_range": [
-    30,
-    39
+    32,
+    41
    ],
    "score": 38.1,
    "category_scores": {
@@ -16389,9 +17523,9 @@
      "of_record": 0.441
     },
     "terminal_bench_41_aa": {
-     "display": "35.4%",
-     "value": 35.35,
-     "of_record": 0.483
+     "display": "35.9%",
+     "value": 35.86,
+     "of_record": 0.486
     },
     "cwe_bench_aa": {
      "display": "63.3%",
@@ -16563,7 +17697,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "35.4%",
+     "display": "35.9%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -16584,15 +17718,15 @@
    "open_weights": false,
    "context": 1050000,
    "price": 4.5,
-   "rank": 35,
+   "rank": 37,
    "rank_range": [
-    28,
-    41
+    31,
+    43
    ],
-   "score": 37.8,
+   "score": 37.7,
    "category_scores": {
-    "code": 36.9,
-    "systems": 38.0,
+    "code": 36.7,
+    "systems": 37.9,
     "security": 40.5
    },
    "results": {
@@ -16644,7 +17778,7 @@
     "terminal_bench_41_aa": {
      "display": "34.3%",
      "value": 34.3,
-     "of_record": 0.468
+     "of_record": 0.465
     }
    },
    "ledger": [
@@ -16827,16 +17961,16 @@
    "open_weights": false,
    "context": 1000000,
    "price": 3.0,
-   "rank": 36,
+   "rank": 38,
    "rank_range": [
-    32,
-    41
+    34,
+    43
    ],
-   "score": 36.9,
+   "score": 36.8,
    "category_scores": {
-    "code": 34.4,
-    "systems": 41.7,
-    "security": 33.8
+    "code": 34.3,
+    "systems": 41.6,
+    "security": 33.6
    },
    "results": {
     "mirrorcode": {
@@ -16882,7 +18016,7 @@
     "terminal_bench_41_aa": {
      "display": "38.9%",
      "value": 38.9,
-     "of_record": 0.531
+     "of_record": 0.528
     }
    },
    "ledger": [
@@ -17013,10 +18147,10 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.2625,
-   "rank": 37,
+   "rank": 39,
    "rank_range": [
-    32,
-    42
+    34,
+    44
    ],
    "score": 36.3,
    "category_scores": {
@@ -17078,7 +18212,7 @@
     "terminal_bench_41_aa": {
      "display": "25.8%",
      "value": 25.76,
-     "of_record": 0.352
+     "of_record": 0.349
     }
    },
    "ledger": [
@@ -17235,16 +18369,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 11.25,
-   "rank": 38,
+   "rank": 40,
    "rank_range": [
-    32,
-    44
+    34,
+    46
    ],
    "score": 35.7,
    "category_scores": {
-    "code": 37.2,
-    "systems": 32.0,
-    "security": 39.2
+    "code": 37.3,
+    "systems": 31.9,
+    "security": 39.3
    },
    "results": {
     "mirrorcode": {
@@ -17280,7 +18414,7 @@
     "terminal_bench_41_aa": {
      "display": "16.2%",
      "value": 16.2,
-     "of_record": 0.221
+     "of_record": 0.22
     }
    },
    "ledger": [
@@ -17450,15 +18584,15 @@
    "open_weights": false,
    "context": 1048576,
    "price": 2.0,
-   "rank": 39,
+   "rank": 41,
    "rank_range": [
-    35,
-    43
+    37,
+    45
    ],
-   "score": 34.8,
+   "score": 34.7,
    "category_scores": {
     "code": 38.0,
-    "systems": 31.4,
+    "systems": 31.3,
     "security": 31.9
    },
    "results": {
@@ -17530,7 +18664,7 @@
     "inferencebench": {
      "display": "4.5×",
      "value": 33.26,
-     "of_record": 0.362
+     "of_record": 0.357
     },
     "frontiercs": {
      "display": "5 / 23",
@@ -17550,7 +18684,7 @@
     "terminal_bench_41_aa": {
      "display": "15.7%",
      "value": 15.7,
-     "of_record": 0.214
+     "of_record": 0.213
     }
    },
    "ledger": [
@@ -17928,10 +19062,10 @@
    "open_weights": true,
    "context": 1048576,
    "price": 1.05,
-   "rank": 40,
+   "rank": 42,
    "rank_range": [
-    34,
-    44
+    36,
+    46
    ],
    "score": 34.5,
    "category_scores": {
@@ -17988,7 +19122,7 @@
     "terminal_bench_41_aa": {
      "display": "24.7%",
      "value": 24.75,
-     "of_record": 0.338
+     "of_record": 0.336
     },
     "cwe_bench_aa": {
      "display": "58.3%",
@@ -18220,15 +19354,15 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.1187,
-   "rank": 41,
+   "rank": 43,
    "rank_range": [
-    36,
-    44
+    38,
+    46
    ],
    "score": 34.1,
    "category_scores": {
     "code": 32.1,
-    "systems": 37.1,
+    "systems": 37.0,
     "security": 33.9
    },
    "results": {
@@ -18300,7 +19434,7 @@
     "inferencebench": {
      "display": "4.5×",
      "value": 32.76,
-     "of_record": 0.356
+     "of_record": 0.352
     },
     "frontiercs": {
      "display": "5 / 23",
@@ -18315,7 +19449,7 @@
     "terminal_bench_41_aa": {
      "display": "32.8%",
      "value": 32.83,
-     "of_record": 0.448
+     "of_record": 0.445
     },
     "cwe_bench_aa": {
      "display": "55.8%",
@@ -18664,16 +19798,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 4.119,
-   "rank": 42,
+   "rank": 44,
    "rank_range": [
-    37,
-    44
+    39,
+    46
    ],
    "score": 34.1,
    "category_scores": {
     "code": 34.2,
-    "systems": 35.3,
-    "security": 30.7
+    "systems": 35.4,
+    "security": 30.6
    },
    "results": {
     "mirrorcode": {
@@ -18759,7 +19893,7 @@
     "inferencebench": {
      "display": "5.7×",
      "value": 46.91,
-     "of_record": 0.51
+     "of_record": 0.503
     },
     "frontiercs": {
      "display": "6 / 23",
@@ -18784,7 +19918,7 @@
     "terminal_bench_41_aa": {
      "display": "12.6%",
      "value": 12.6,
-     "of_record": 0.172
+     "of_record": 0.171
     }
    },
    "ledger": [
@@ -19110,16 +20244,16 @@
    "open_weights": false,
    "context": 1000000,
    "price": 10.0,
-   "rank": 43,
+   "rank": 45,
    "rank_range": [
-    38,
-    47
+    40,
+    49
    ],
-   "score": 31.7,
+   "score": 31.8,
    "category_scores": {
-    "code": 30.7,
+    "code": 30.8,
     "systems": 35.0,
-    "security": 27.5
+    "security": 27.6
    },
    "results": {
     "mirrorcode": {
@@ -19356,16 +20490,16 @@
    "open_weights": false,
    "context": 1050000,
    "price": 0.45,
-   "rank": 44,
+   "rank": 46,
    "rank_range": [
-    39,
-    48
+    41,
+    50
    ],
-   "score": 30.8,
+   "score": 30.6,
    "category_scores": {
-    "code": 33.0,
+    "code": 32.7,
     "systems": 28.5,
-    "security": 28.8
+    "security": 28.7
    },
    "results": {
     "mirrorcode": {
@@ -19406,7 +20540,7 @@
     "terminal_bench_41_aa": {
      "display": "11.6%",
      "value": 11.6,
-     "of_record": 0.158
+     "of_record": 0.157
     }
    },
    "ledger": [
@@ -19576,10 +20710,10 @@
    "open_weights": false,
    "context": 1048576,
    "price": 1.65,
-   "rank": 45,
+   "rank": 47,
    "rank_range": [
-    42,
-    48
+    44,
+    50
    ],
    "score": 30.4,
    "category_scores": {
@@ -19651,7 +20785,7 @@
     "inferencebench": {
      "display": "5.6×",
      "value": 45.73,
-     "of_record": 0.497
+     "of_record": 0.491
     },
     "cwe_bench_aa": {
      "display": "52.5%",
@@ -19666,7 +20800,7 @@
     "terminal_bench_41_aa": {
      "display": "18.2%",
      "value": 18.2,
-     "of_record": 0.249
+     "of_record": 0.247
     },
     "deepsecbench": {
      "display": "14.5%",
@@ -19906,14 +21040,14 @@
    "open_weights": false,
    "context": 1050000,
    "price": 0.2,
-   "rank": 46,
+   "rank": 48,
    "rank_range": [
-    43,
-    48
+    45,
+    50
    ],
    "score": 30.1,
    "category_scores": {
-    "code": 31.9,
+    "code": 31.8,
     "systems": 28.3,
     "security": 28.4
    },
@@ -20006,7 +21140,7 @@
     "terminal_bench_41_aa": {
      "display": "12.6%",
      "value": 12.63,
-     "of_record": 0.172
+     "of_record": 0.171
     },
     "cwe_bench_aa": {
      "display": "56.7%",
@@ -20588,16 +21722,16 @@
    "released": "2026-04-24",
    "open_weights": true,
    "context": 1048576,
-   "price": 1.0432,
-   "rank": 47,
+   "price": 1.0442,
+   "rank": 49,
    "rank_range": [
-    41,
-    49
+    43,
+    51
    ],
    "score": 28.5,
    "category_scores": {
-    "code": 28.2,
-    "systems": 26.4,
+    "code": 28.1,
+    "systems": 26.3,
     "security": 34.7
    },
    "results": {
@@ -20634,7 +21768,7 @@
     "terminal_bench_41_aa": {
      "display": "14.1%",
      "value": 14.1,
-     "of_record": 0.193
+     "of_record": 0.191
     }
    },
    "ledger": [
@@ -20752,14 +21886,14 @@
    "open_weights": false,
    "context": 1000000,
    "price": 4.0,
-   "rank": 48,
+   "rank": 50,
    "rank_range": [
-    43,
-    50
+    44,
+    52
    ],
-   "score": 28.0,
+   "score": 28.1,
    "category_scores": {
-    "code": 28.2,
+    "code": 28.4,
     "systems": 26.6,
     "security": 30.5
    },
@@ -20802,7 +21936,7 @@
     "inferencebench": {
      "display": "6.4×",
      "value": 54.12,
-     "of_record": 0.589
+     "of_record": 0.581
     },
     "endor_league": {
      "display": "17.3%",
@@ -20951,15 +22085,15 @@
    "open_weights": true,
    "context": 1024000,
    "price": 0.535,
-   "rank": 49,
+   "rank": 51,
    "rank_range": [
-    45,
-    51
+    47,
+    53
    ],
-   "score": 25.5,
+   "score": 25.4,
    "category_scores": {
-    "code": 27.0,
-    "systems": 22.3,
+    "code": 26.9,
+    "systems": 22.2,
     "security": 28.1
    },
    "results": {
@@ -21114,16 +22248,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 1.07,
-   "rank": 50,
+   "rank": 52,
    "rank_range": [
-    47,
-    52
+    49,
+    54
    ],
-   "score": 22.2,
+   "score": 22.4,
    "category_scores": {
     "code": 22.7,
-    "systems": 21.6,
-    "security": 22.1
+    "systems": 22.0,
+    "security": 22.2
    },
    "results": {
     "mirrorcode": {
@@ -21149,7 +22283,7 @@
     "inferencebench": {
      "display": "7.0×",
      "value": 59.02,
-     "of_record": 0.642
+     "of_record": 0.633
     },
     "endor_league": {
      "display": "12.3%",
@@ -21264,16 +22398,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.525,
-   "rank": 51,
+   "rank": 53,
    "rank_range": [
-    49,
-    52
+    51,
+    54
    ],
    "score": 21.3,
    "category_scores": {
     "code": 25.2,
-    "systems": 18.9,
-    "security": 13.9
+    "systems": 18.8,
+    "security": 13.8
    },
    "results": {
     "swe_atlas": {
@@ -21450,16 +22584,16 @@
    "open_weights": true,
    "context": 1048576,
    "price": 0.1937,
-   "rank": 52,
+   "rank": 54,
    "rank_range": [
-    50,
-    52
+    52,
+    54
    ],
-   "score": 18.2,
+   "score": 18.1,
    "category_scores": {
-    "code": 17.6,
-    "systems": 18.3,
-    "security": 20.2
+    "code": 17.5,
+    "systems": 18.2,
+    "security": 20.1
    },
    "results": {
     "frontiercode_2": {
@@ -21719,15 +22853,15 @@
    "open_weights": true,
    "context": 262144,
    "price": 0.525,
-   "rank": 53,
+   "rank": 55,
    "rank_range": [
-    53,
-    53
+    55,
+    55
    ],
-   "score": 9.8,
+   "score": 9.7,
    "category_scores": {
-    "code": 9.6,
-    "systems": 11.2,
+    "code": 9.5,
+    "systems": 11.1,
     "security": 7.3
    },
    "results": {
@@ -21898,1024 +23032,6 @@
    ]
   },
   {
-   "id": "claude-opus-5-6",
-   "name": "Claude Opus 5.6",
-   "lab": "Anthropic",
-   "released": "2026-12-21",
-   "open_weights": false,
-   "context": 1000000,
-   "price": 8.0,
-   "rank": null,
-   "rank_range": [
-    1,
-    3
-   ],
-   "score": 69.1,
-   "category_scores": {
-    "code": 70.5,
-    "systems": 67.2,
-    "security": null
-   },
-   "results": {
-    "frontiercode_2": {
-     "display": "57.6%",
-     "value": 57.6,
-     "of_record": 1.0
-    },
-    "bughunt": {
-     "display": "64.3 / 105",
-     "value": 61.24,
-     "of_record": 0.994
-    },
-    "cursorbench": {
-     "display": "63.9%",
-     "value": 63.9,
-     "of_record": 0.944
-    },
-    "sudo_l7": {
-     "display": "52.8%",
-     "value": 52.8,
-     "of_record": 1.0
-    },
-    "livebench": {
-     "display": "84.2%",
-     "value": 84.25,
-     "of_record": 1.0
-    },
-    "terminal_bench_41": {
-     "display": "70.3%",
-     "value": 70.3,
-     "of_record": 1.0
-    },
-    "programbench": {
-     "display": "22.0%",
-     "value": 22.0,
-     "of_record": 1.0
-    },
-    "vibe_code": {
-     "display": "39.6%",
-     "value": 39.65,
-     "of_record": 0.719
-    },
-    "terminal_bench_41_vals": {
-     "display": "67.2%",
-     "value": 67.17,
-     "of_record": 0.937
-    },
-    "argo_bench": {
-     "display": "68.9%",
-     "value": 68.9,
-     "of_record": 0.984
-    },
-    "aim_sql": {
-     "display": "83.8%",
-     "value": 83.79,
-     "of_record": 0.934
-    },
-    "frontiercode_2_aa": {
-     "display": "54.3%",
-     "value": 54.35,
-     "of_record": 1.0
-    },
-    "terminal_bench_41_aa": {
-     "display": "73.2%",
-     "value": 73.23,
-     "of_record": 1.0
-    }
-   },
-   "ledger": [
-    {
-     "benchmark": "bughunt",
-     "display": "64.3 / 105",
-     "counted": true,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "max",
-     "date": "2026-12-21",
-     "cost_usd": 216.14,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "58 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "xhigh",
-     "date": "2026-12-21",
-     "cost_usd": 34.95,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "52.7 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "high",
-     "date": "2026-12-22",
-     "cost_usd": 22.25,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "51.3 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "low",
-     "date": "2026-12-22",
-     "cost_usd": 17.95,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "51 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "medium",
-     "date": "2026-12-22",
-     "cost_usd": 18.29,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "63.9%",
-     "counted": true,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": 15.62,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "61.0%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "high",
-     "date": null,
-     "cost_usd": 3.25,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "60.9%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": 4.62,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "58.9%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "low",
-     "date": null,
-     "cost_usd": 2.27,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "58.6%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "medium",
-     "date": null,
-     "cost_usd": 2.56,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "57.6%",
-     "counted": true,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": 3.116,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "56.2%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "low",
-     "date": null,
-     "cost_usd": 1.277,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "56.0%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "max",
-     "date": null,
-     "cost_usd": 12.682,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "56.0%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "medium",
-     "date": null,
-     "cost_usd": 1.348,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "55.7%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "high",
-     "date": null,
-     "cost_usd": 1.822,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "54.3%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "low",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "53.2%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "53.2%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "high",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "52.9%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "medium",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "50.9%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "livebench",
-     "display": "84.2%",
-     "counted": true,
-     "claim": false,
-     "source": "LiveBench",
-     "url": "https://livebench.ai/",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "programbench",
-     "display": "22.0%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/programbench",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": 31.83,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "sudo_l7",
-     "display": "52.8%",
-     "counted": true,
-     "claim": false,
-     "source": "Surge AI",
-     "url": "https://surgehq.ai/benchmarks/sudo-l7",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "vibe_code",
-     "display": "39.6%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/vcb-1-100-v1-1",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": 97.82,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "aim_sql",
-     "display": "83.8%",
-     "counted": true,
-     "claim": false,
-     "source": "AIMultiple",
-     "url": "https://aimultiple.com/text-to-sql",
-     "harness": null,
-     "effort": null,
-     "date": "2026-12-22",
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "argo_bench",
-     "display": "68.9%",
-     "counted": true,
-     "claim": false,
-     "source": "TextQL",
-     "url": "https://argo-bench.com/",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": 3.04,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "terminal_bench_41",
-     "display": "70.3%",
-     "counted": true,
-     "claim": false,
-     "source": "Terminal-Bench team",
-     "url": "https://www.tbench.ai/",
-     "harness": "Claude Code",
-     "effort": "max",
-     "date": null,
-     "cost_usd": 3719.35,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "73.2%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "68.7%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "67.7%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "high",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "66.2%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "medium",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "64.6%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "low",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_vals",
-     "display": "67.2%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
-     "harness": "Mini-SWE-agent",
-     "effort": null,
-     "date": null,
-     "cost_usd": 2.56,
-     "cost_unit": "per_task"
-    }
-   ]
-  },
-  {
-   "id": "claude-sonnet-5-6",
-   "name": "Claude Sonnet 5.6",
-   "lab": "Anthropic",
-   "released": "2026-12-21",
-   "open_weights": false,
-   "context": 1000000,
-   "price": 4.0,
-   "rank": null,
-   "rank_range": [
-    2,
-    7
-   ],
-   "score": 64.4,
-   "category_scores": {
-    "code": 66.8,
-    "systems": 60.9,
-    "security": null
-   },
-   "results": {
-    "frontiercode_2": {
-     "display": "52.1%",
-     "value": 52.06,
-     "of_record": 0.904
-    },
-    "bughunt": {
-     "display": "49 / 105",
-     "value": 46.67,
-     "of_record": 0.757
-    },
-    "cursorbench": {
-     "display": "58.9%",
-     "value": 58.9,
-     "of_record": 0.87
-    },
-    "livebench": {
-     "display": "81.8%",
-     "value": 81.8,
-     "of_record": 0.971
-    },
-    "terminal_bench_41": {
-     "display": "69.4%",
-     "value": 69.39,
-     "of_record": 0.987
-    },
-    "programbench": {
-     "display": "17.0%",
-     "value": 17.0,
-     "of_record": 0.773
-    },
-    "vibe_code": {
-     "display": "49.1%",
-     "value": 49.1,
-     "of_record": 0.89
-    },
-    "terminal_bench_41_vals": {
-     "display": "62.6%",
-     "value": 62.63,
-     "of_record": 0.873
-    },
-    "argo_bench": {
-     "display": "56.6%",
-     "value": 56.6,
-     "of_record": 0.809
-    },
-    "aim_sql": {
-     "display": "78.3%",
-     "value": 78.27,
-     "of_record": 0.872
-    },
-    "frontiercode_2_aa": {
-     "display": "52.4%",
-     "value": 52.39,
-     "of_record": 0.964
-    },
-    "terminal_bench_41_aa": {
-     "display": "62.6%",
-     "value": 62.63,
-     "of_record": 0.855
-    }
-   },
-   "ledger": [
-    {
-     "benchmark": "bughunt",
-     "display": "49 / 105",
-     "counted": true,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "max",
-     "date": "2026-12-22",
-     "cost_usd": 37.41,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "44 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "xhigh",
-     "date": "2026-12-22",
-     "cost_usd": 16.75,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "43.7 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "high",
-     "date": "2026-12-22",
-     "cost_usd": 10.46,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "38.3 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "low",
-     "date": "2026-12-22",
-     "cost_usd": 5.32,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "bughunt",
-     "display": "37.3 / 105",
-     "counted": false,
-     "claim": false,
-     "source": "Paweł Huryn",
-     "url": "https://bughunt.productcompass.pm/",
-     "harness": "Claude Code",
-     "effort": "medium",
-     "date": "2026-12-22",
-     "cost_usd": 7.08,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "58.9%",
-     "counted": true,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": 6.24,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "57.0%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": 2.57,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "53.7%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "high",
-     "date": null,
-     "cost_usd": 1.57,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "51.1%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "medium",
-     "date": null,
-     "cost_usd": 0.92,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "cursorbench",
-     "display": "48.5%",
-     "counted": false,
-     "claim": false,
-     "source": "Cursor",
-     "url": "https://cursor.com/cursorbench",
-     "harness": null,
-     "effort": "low",
-     "date": null,
-     "cost_usd": 0.72,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "52.1%",
-     "counted": true,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": 1.608,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "52.0%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "max",
-     "date": null,
-     "cost_usd": 3.791,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "49.5%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "high",
-     "date": null,
-     "cost_usd": 0.96,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "46.6%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "medium",
-     "date": null,
-     "cost_usd": 0.59,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2",
-     "display": "42.1%",
-     "counted": false,
-     "claim": false,
-     "source": "Cognition",
-     "url": "https://cognition.com/blog/frontier-code-2.0",
-     "harness": "Claude Code",
-     "effort": "low",
-     "date": null,
-     "cost_usd": 0.477,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "52.4%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "high",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "51.1%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "48.9%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "48.2%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "medium",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "frontiercode_2_aa",
-     "display": "44.6%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
-     "harness": null,
-     "effort": "low",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "livebench",
-     "display": "81.8%",
-     "counted": true,
-     "claim": false,
-     "source": "LiveBench",
-     "url": "https://livebench.ai/",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "programbench",
-     "display": "17.0%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/programbench",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": 22.27,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "vibe_code",
-     "display": "49.1%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/vcb-1-100-v1-1",
-     "harness": null,
-     "effort": null,
-     "date": null,
-     "cost_usd": 46.06,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "aim_sql",
-     "display": "78.3%",
-     "counted": true,
-     "claim": false,
-     "source": "AIMultiple",
-     "url": "https://aimultiple.com/text-to-sql",
-     "harness": null,
-     "effort": null,
-     "date": "2026-12-22",
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "argo_bench",
-     "display": "56.6%",
-     "counted": true,
-     "claim": false,
-     "source": "TextQL",
-     "url": "https://argo-bench.com/",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": 2.01,
-     "cost_unit": "per_task"
-    },
-    {
-     "benchmark": "terminal_bench_41",
-     "display": "69.4%",
-     "counted": true,
-     "claim": false,
-     "source": "Terminal-Bench team",
-     "url": "https://www.tbench.ai/",
-     "harness": "Claude Code",
-     "effort": "max",
-     "date": null,
-     "cost_usd": 1671,
-     "cost_unit": "per_run"
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "62.6%",
-     "counted": true,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "max",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "61.6%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "xhigh",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "57.1%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "high",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "52.0%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "medium",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_aa",
-     "display": "46.0%",
-     "counted": false,
-     "claim": false,
-     "source": "Artificial Analysis",
-     "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1",
-     "harness": null,
-     "effort": "low",
-     "date": null,
-     "cost_usd": null,
-     "cost_unit": null
-    },
-    {
-     "benchmark": "terminal_bench_41_vals",
-     "display": "62.6%",
-     "counted": true,
-     "claim": false,
-     "source": "Vals AI",
-     "url": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
-     "harness": "Mini-SWE-agent",
-     "effort": null,
-     "date": null,
-     "cost_usd": 1.85,
-     "cost_unit": "per_task"
-    }
-   ]
-  },
-  {
    "id": "muse-wonder-full",
    "name": "Muse Wonder Full",
    "lab": "Meta",
@@ -22925,12 +23041,12 @@
    "price": null,
    "rank": null,
    "rank_range": [
-    12,
-    23
+    14,
+    25
    ],
-   "score": 50.4,
+   "score": 50.3,
    "category_scores": {
-    "code": 47.4,
+    "code": 47.3,
     "systems": 54.7,
     "security": null
    },
@@ -22963,7 +23079,7 @@
     "terminal_bench_41_aa": {
      "display": "55.6%",
      "value": 55.56,
-     "of_record": 0.759
+     "of_record": 0.753
     }
    },
    "ledger": [
@@ -23070,13 +23186,13 @@
    "price": 0.14,
    "rank": null,
    "rank_range": [
-    17,
-    29
+    19,
+    31
    ],
-   "score": 46.3,
+   "score": 46.2,
    "category_scores": {
-    "code": 44.2,
-    "systems": 49.3,
+    "code": 44.1,
+    "systems": 49.2,
     "security": null
    },
    "results": {
@@ -23118,7 +23234,7 @@
     "terminal_bench_41_aa": {
      "display": "54.0%",
      "value": 54.04,
-     "of_record": 0.738
+     "of_record": 0.733
     }
    },
    "ledger": [
@@ -23358,7 +23474,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "44.9%",
+     "display": "45.5%",
      "counted": false,
      "claim": false,
      "source": "Artificial Analysis",
@@ -23407,13 +23523,13 @@
    "price": 2.1375,
    "rank": null,
    "rank_range": [
-    18,
-    31
+    20,
+    33
    ],
-   "score": 45.3,
+   "score": 45.4,
    "category_scores": {
     "code": 42.2,
-    "systems": 49.7,
+    "systems": 50.0,
     "security": null
    },
    "results": {
@@ -23463,9 +23579,9 @@
      "of_record": 0.487
     },
     "terminal_bench_41_aa": {
-     "display": "47.5%",
-     "value": 47.47,
-     "of_record": 0.648
+     "display": "49.5%",
+     "value": 49.49,
+     "of_record": 0.671
     }
    },
    "ledger": [
@@ -23588,7 +23704,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "47.5%",
+     "display": "49.5%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -23624,12 +23740,12 @@
    "price": 0.2,
    "rank": null,
    "rank_range": [
-    23,
-    33
+    25,
+    35
    ],
    "score": 42.8,
    "category_scores": {
-    "code": 45.4,
+    "code": 45.5,
     "systems": 39.0,
     "security": null
    },
@@ -23712,7 +23828,7 @@
     "inferencebench": {
      "display": "4.4×",
      "value": 32.0,
-     "of_record": 0.348
+     "of_record": 0.343
     },
     "frontiercode_2_aa": {
      "display": "34.9%",
@@ -23720,9 +23836,9 @@
      "of_record": 0.643
     },
     "terminal_bench_41_aa": {
-     "display": "33.3%",
-     "value": 33.33,
-     "of_record": 0.455
+     "display": "34.3%",
+     "value": 34.34,
+     "of_record": 0.466
     }
    },
    "ledger": [
@@ -24144,7 +24260,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "33.3%",
+     "display": "34.3%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -24232,13 +24348,13 @@
    "price": 0.2,
    "rank": null,
    "rank_range": [
-    22,
-    39
+    25,
+    41
    ],
-   "score": 40.9,
+   "score": 40.8,
    "category_scores": {
     "code": 40.0,
-    "systems": 42.1,
+    "systems": 42.0,
     "security": null
    },
    "results": {
@@ -24270,7 +24386,7 @@
     "inferencebench": {
      "display": "5.8×",
      "value": 47.54,
-     "of_record": 0.517
+     "of_record": 0.51
     },
     "frontiercode_2_aa": {
      "display": "27.0%",
@@ -24280,7 +24396,7 @@
     "terminal_bench_41_aa": {
      "display": "41.9%",
      "value": 41.9,
-     "of_record": 0.572
+     "of_record": 0.568
     }
    },
    "ledger": [
@@ -24400,12 +24516,12 @@
    "price": 0.23,
    "rank": null,
    "rank_range": [
-    20,
-    48
+    22,
+    50
    ],
    "score": 37.1,
    "category_scores": {
-    "code": 37.2,
+    "code": 37.1,
     "systems": 37.0,
     "security": null
    },
@@ -24491,8 +24607,8 @@
    "price": 0.2375,
    "rank": null,
    "rank_range": [
-    36,
-    45
+    38,
+    47
    ],
    "score": 34.3,
    "category_scores": {
@@ -24562,9 +24678,9 @@
      "of_record": 0.466
     },
     "terminal_bench_41_aa": {
-     "display": "13.6%",
-     "value": 13.64,
-     "of_record": 0.186
+     "display": "14.1%",
+     "value": 14.14,
+     "of_record": 0.192
     }
    },
    "ledger": [
@@ -24804,7 +24920,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "13.6%",
+     "display": "14.1%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -24840,12 +24956,12 @@
    "price": 3.0,
    "rank": null,
    "rank_range": [
-    35,
-    46
+    37,
+    48
    ],
-   "score": 34.1,
+   "score": 34.0,
    "category_scores": {
-    "code": 35.3,
+    "code": 35.2,
     "systems": 32.3,
     "security": null
    },
@@ -24888,7 +25004,7 @@
     "inferencebench": {
      "display": "6.7×",
      "value": 56.08,
-     "of_record": 0.61
+     "of_record": 0.602
     }
    },
    "ledger": [
@@ -25099,13 +25215,13 @@
    "price": 0.175,
    "rank": null,
    "rank_range": [
-    36,
-    47
+    38,
+    49
    ],
-   "score": 33.2,
+   "score": 33.1,
    "category_scores": {
     "code": 33.7,
-    "systems": 32.4,
+    "systems": 32.3,
     "security": null
    },
    "results": {
@@ -25142,7 +25258,7 @@
     "terminal_bench_41_aa": {
      "display": "23.7%",
      "value": 23.74,
-     "of_record": 0.324
+     "of_record": 0.322
     }
    },
    "ledger": [
@@ -25249,13 +25365,13 @@
    "price": 0.0525,
    "rank": null,
    "rank_range": [
-    37,
-    48
+    39,
+    50
    ],
-   "score": 32.3,
+   "score": 32.4,
    "category_scores": {
     "code": 30.8,
-    "systems": 34.4,
+    "systems": 34.6,
     "security": null
    },
    "results": {
@@ -25280,9 +25396,9 @@
      "of_record": 0.312
     },
     "terminal_bench_41_aa": {
-     "display": "21.2%",
-     "value": 21.21,
-     "of_record": 0.29
+     "display": "21.7%",
+     "value": 21.72,
+     "of_record": 0.295
     }
    },
    "ledger": [
@@ -25392,7 +25508,7 @@
     },
     {
      "benchmark": "terminal_bench_41_aa",
-     "display": "21.2%",
+     "display": "21.7%",
      "counted": true,
      "claim": false,
      "source": "Artificial Analysis",
@@ -25454,13 +25570,13 @@
    "price": 1.98,
    "rank": null,
    "rank_range": [
-    40,
-    49
+    42,
+    51
    ],
    "score": 30.3,
    "category_scores": {
     "code": 33.3,
-    "systems": 26.1,
+    "systems": 26.0,
     "security": null
    },
    "results": {
@@ -25502,7 +25618,7 @@
     "terminal_bench_41_aa": {
      "display": "14.1%",
      "value": 14.14,
-     "of_record": 0.193
+     "of_record": 0.192
     }
    },
    "ledger": [
@@ -25674,14 +25790,14 @@
    "price": 10.0,
    "rank": null,
    "rank_range": [
-    33,
-    51
+    35,
+    53
    ],
    "score": 29.8,
    "category_scores": {
     "code": 29.8,
     "systems": null,
-    "security": 29.9
+    "security": 30.0
    },
    "results": {
     "mirrorcode": {
@@ -25796,13 +25912,13 @@
    "price": 3.0,
    "rank": null,
    "rank_range": [
-    43,
-    51
+    45,
+    53
    ],
    "score": 26.8,
    "category_scores": {
     "code": 28.5,
-    "systems": 24.4,
+    "systems": 24.3,
     "security": null
    },
    "results": {
@@ -25839,7 +25955,7 @@
     "inferencebench": {
      "display": "3.7×",
      "value": 22.58,
-     "of_record": 0.246
+     "of_record": 0.242
     }
    },
    "ledger": [
@@ -25959,13 +26075,13 @@
    "price": 2.0,
    "rank": null,
    "rank_range": [
-    44,
-    53
+    46,
+    55
    ],
-   "score": 24.3,
+   "score": 24.1,
    "category_scores": {
-    "code": 22.2,
-    "systems": 27.3,
+    "code": 22.0,
+    "systems": 27.2,
     "security": null
    },
    "results": {
@@ -26055,13 +26171,13 @@
    "price": 2.0,
    "rank": null,
    "rank_range": [
-    48,
-    52
+    50,
+    54
    ],
    "score": 23.5,
    "category_scores": {
     "code": 23.2,
-    "systems": 24.0,
+    "systems": 23.9,
     "security": null
    },
    "results": {
@@ -26262,12 +26378,12 @@
    "price": 0.09,
    "rank": null,
    "rank_range": [
-    42,
-    53
+    44,
+    55
    ],
-   "score": 23.5,
+   "score": 23.4,
    "category_scores": {
-    "code": 23.2,
+    "code": 23.0,
     "systems": 23.9,
     "security": null
    },
@@ -26340,13 +26456,13 @@
    "price": 0.0433,
    "rank": null,
    "rank_range": [
-    48,
-    52
+    50,
+    54
    ],
-   "score": 23.3,
+   "score": 23.2,
    "category_scores": {
     "code": 25.4,
-    "systems": 20.2,
+    "systems": 20.1,
     "security": null
    },
    "results": {
@@ -26378,7 +26494,7 @@
     "terminal_bench_41_aa": {
      "display": "5.6%",
      "value": 5.56,
-     "of_record": 0.076
+     "of_record": 0.075
     }
    },
    "ledger": [
@@ -26472,13 +26588,13 @@
    "price": 1.3475,
    "rank": null,
    "rank_range": [
-    45,
-    53
+    46,
+    55
    ],
-   "score": 20.7,
+   "score": 20.9,
    "category_scores": {
-    "code": 19.4,
-    "systems": 22.6,
+    "code": 19.5,
+    "systems": 23.0,
     "security": null
    },
    "results": {
@@ -26490,7 +26606,7 @@
     "inferencebench": {
      "display": "6.3×",
      "value": 52.63,
-     "of_record": 0.572
+     "of_record": 0.565
     },
     "frontiercs": {
      "display": "3 / 23",
@@ -26568,13 +26684,13 @@
    "price": 1.5,
    "rank": null,
    "rank_range": [
-    48,
-    53
+    50,
+    55
    ],
-   "score": 19.5,
+   "score": 19.4,
    "category_scores": {
     "code": 20.0,
-    "systems": 18.7,
+    "systems": 18.6,
     "security": null
    },
    "results": {
@@ -26664,13 +26780,13 @@
    "price": 1.4835,
    "rank": null,
    "rank_range": [
-    49,
-    53
+    51,
+    55
    ],
    "score": 16.2,
    "category_scores": {
     "code": 15.3,
-    "systems": 17.5,
+    "systems": 17.4,
     "security": null
    },
    "results": {
@@ -26742,12 +26858,12 @@
    "price": 0.85,
    "rank": null,
    "rank_range": [
-    50,
-    53
+    52,
+    55
    ],
-   "score": 16.2,
+   "score": 16.1,
    "category_scores": {
-    "code": 16.8,
+    "code": 16.7,
     "systems": 15.3,
     "security": null
    },
@@ -26838,12 +26954,12 @@
    "price": 0.23,
    "rank": null,
    "rank_range": [
-    52,
-    54
+    54,
+    56
    ],
    "score": 13.3,
    "category_scores": {
-    "code": 16.8,
+    "code": 16.7,
     "systems": 8.4,
     "security": null
    },
@@ -27001,13 +27117,13 @@
    "price": 2.15,
    "rank": null,
    "rank_range": [
-    53,
-    54
+    55,
+    56
    ],
-   "score": 11.9,
+   "score": 11.8,
    "category_scores": {
     "code": 13.1,
-    "systems": 10.1,
+    "systems": 10.0,
     "security": null
    },
    "results": {
@@ -27205,21 +27321,21 @@
   },
   {
    "id": "inkling-small",
-   "name": "Inkling Small",
+   "name": "Inkling-Small",
    "lab": "Thinking Machines",
    "released": "2026-07-15",
    "open_weights": true,
-   "context": 524288,
-   "price": 0.6375,
+   "context": null,
+   "price": null,
    "rank": null,
    "rank_range": [
-    53,
-    54
+    55,
+    56
    ],
-   "score": 11.2,
+   "score": 11.1,
    "category_scores": {
-    "code": 13.1,
-    "systems": 8.4,
+    "code": 13.0,
+    "systems": 8.3,
     "security": null
    },
    "results": {
@@ -27340,12 +27456,12 @@
    "price": 0.2625,
    "rank": null,
    "rank_range": [
-    53,
-    54
+    55,
+    56
    ],
-   "score": 10.1,
+   "score": 10.0,
    "category_scores": {
-    "code": 12.7,
+    "code": 12.6,
     "systems": 6.4,
     "security": null
    },
@@ -27418,13 +27534,13 @@
    "price": 0.525,
    "rank": null,
    "rank_range": [
-    53,
-    54
+    55,
+    56
    ],
-   "score": 9.8,
+   "score": 9.6,
    "category_scores": {
-    "code": 9.8,
-    "systems": 9.8,
+    "code": 9.6,
+    "systems": 9.7,
     "security": null
    },
    "results": {
@@ -27514,12 +27630,12 @@
    "price": 0.25,
    "rank": null,
    "rank_range": [
-    53,
-    54
+    55,
+    56
    ],
-   "score": 7.8,
+   "score": 7.7,
    "category_scores": {
-    "code": 8.0,
+    "code": 7.9,
     "systems": 7.5,
     "security": null
    },
@@ -27605,13 +27721,13 @@
    "price": 0.0437,
    "rank": null,
    "rank_range": [
-    53,
-    54
+    55,
+    56
    ],
-   "score": 7.1,
+   "score": 7.0,
    "category_scores": {
     "code": 5.5,
-    "systems": 9.3,
+    "systems": 9.2,
     "security": null
    },
    "results": {
@@ -27683,12 +27799,12 @@
    "price": 0.6,
    "rank": null,
    "rank_range": [
-    53,
-    54
+    55,
+    56
    ],
    "score": 5.9,
    "category_scores": {
-    "code": 5.4,
+    "code": 5.3,
     "systems": 6.7,
     "security": null
    },
@@ -27754,6 +27870,11 @@
  ],
  "pending": [
   {
+   "name": "Dfs Flash1",
+   "lab": "depthfirst",
+   "released": "2026-12-22"
+  },
+  {
    "name": "SubQ Savant 1.5",
    "lab": "Subquadratic",
    "released": "2026-12-21"
@@ -27761,11 +27882,6 @@
   {
    "name": "Kimi K3.2 Flash",
    "lab": "Moonshot AI",
-   "released": "2026-12-21"
-  },
-  {
-   "name": "GPT-Ada",
-   "lab": "OpenAI",
    "released": "2026-12-21"
   },
   {

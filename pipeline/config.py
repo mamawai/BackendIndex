@@ -61,6 +61,11 @@ UNAVAILABLE = {
     "hy4-preview",
     # 还没训练完的内部版本，只有 Artificial Analysis 测过，外面用不到
     "beam-2-0-pre-rl-checkpoint",
+    # 只给挑中的机构用，外面用不到
+    # https://siliconangle.com/2026/12/16/google-launches-gemini-titanium-cybersecurity-model-and-two-new-gemini-live-voice-models/
+    "gemini-titanium",
+    # https://www.neowin.net/news/openai-introduces-gpt-ada-a-powerful-new-ai-model-you-cant-access-yet/
+    "gpt-ada",
 }
 
 
